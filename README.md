@@ -187,6 +187,37 @@ PYTHONPATH=src python scripts/search_reid.py \
 
 출력의 `similarity`가 높을수록 기준 crop과 색상 분포가 유사합니다.
 
+## 스키마-다중모달 라우터
+
+표준 속성 검색과 다중모달 검색을 쿼리 난이도에 따라 분기합니다.
+
+- 기존 표준 속성만 존재: `standard_sql`
+- 검증된 지식사전 용어가 존재: `dictionary_sql`
+- 정형 속성으로 해석할 수 없는 모호한 쿼리: `multimodal_fallback`
+
+```bash
+PYTHONPATH=src python scripts/demo_schema_router.py \
+  "크롭톱과 버뮤다 팬츠를 입은 사람이 어두운 CCTV에서 보이는 사람"
+```
+
+실제 CCTV crop과 OpenCLIP을 결합한 hybrid ranking은 다음 명령으로 실행합니다.
+
+```bash
+PYTHONPATH=src python scripts/demo_multimodal_search.py \
+  "파란 상의에 검은 하의를 입은 사람" \
+  --database artifacts/search.db \
+  --limit 10 \
+  --output artifacts/multimodal_search_report.json
+```
+
+최종 점수는 다음 세 신호를 결합합니다.
+
+```text
+hybrid = SQL exact match
+       + CLIP text-image similarity
+       + color histogram Re-ID similarity
+```
+
 ## 미학습 패션 용어 지식 사전
 
 `knowledge_dictionary` 테이블은 기본 패션 용어와 Ollama가 검증한 신조어
