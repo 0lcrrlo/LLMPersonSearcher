@@ -135,6 +135,13 @@ class OllamaFashionTermResolver:
             "Map the unknown Korean fashion term to one canonical clothing "
             "attribute. Return only the requested JSON schema. "
             "Do not guess when uncertain; use confidence below 0.9. "
+            "Examples: "
+            "크롭톱 -> crop_top, upper_body, 0.98. "
+            "버뮤다 팬츠 -> bermuda_shorts, lower_body, 0.98. "
+            "하이웨이스트 팬츠 -> high_waist_pants, lower_body, 0.97. "
+            "오버핏 아우터 -> oversized_outerwear, outerwear, 0.96. "
+            "Use lowercase snake_case canonical_name and the category "
+            "suggested by the term. "
             f"Unknown term: {term}"
         )
         response = self.client.chat(

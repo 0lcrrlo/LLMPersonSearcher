@@ -415,7 +415,7 @@ def test_low_confidence_inference_is_rejected(tmp_path):
         term="크롭톱",
         canonical_name="crop_top",
         category="upper_body",
-        confidence=0.75,
+        confidence=0.65,
         aliases=["크롭톱", "crop top"],
     )
 
@@ -462,3 +462,85 @@ def test_verified_inference_is_cached_after_first_ollama_call(tmp_path):
     assert first["cache_hit"] is False
     assert second["cache_hit"] is True
     assert fake.call_count == 1
+
+
+def test_dictionary_evaluation_metrics_separate_precision_and_wrong_learning():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "evaluate_knowledge_dictionary",
+        Path("scripts/evaluate_knowledge_dictionary.py"),
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    expected = [
+        {"canonical_name": "crop_top", "category": "upper_body"},
+        {"canonical_name": "bermuda_shorts", "category": "lower_body"},
+    ]
+    predicted = [
+        {
+            "canonical_name": "crop_top",
+            "category": "upper_body",
+            "learning_status": "verified",
+        },
+        {
+            "canonical_name": "top",
+            "category": "upper_body",
+            "learning_status": "verified",
+        },
+    ]
+
+    metrics = module.mapping_metrics(expected, predicted)
+
+    assert metrics["precision"] == 0.5
+    assert metrics["recall"] == 0.5
+    assert metrics["wrong_learning"] == 1
+
+
+def test_pending_evidence_promotes_to_verified(tmp_path):
+    dictionary = KnowledgeDictionary(tmp_path / "knowledge.db")
+    dictionary.initialize()
+    inference = FashionTermInference(
+        term="슬림핏 바지",
+        canonical_name="slim_fit pants",
+        category="lower_body",
+        confidence=0.75,
+        aliases=["슬림핏 바지", "slim fit pants"],
+    )
+
+    first = dictionary.add_inferred(
+        inference,
+        threshold=0.9,
+        pending_threshold=0.7,
+        pending_evidence_count=2,
+    )
+    second = dictionary.add_inferred(
+        inference,
+        threshold=0.9,
+        pending_threshold=0.7,
+        pending_evidence_count=2,
+    )
+
+    assert first["learning_status"] == "pending"
+    assert second["learning_status"] == "verified"
+    assert dictionary.resolve("슬림핏 바지") is not None
+
+
+def test_manual_update_normalizes_aliases_and_rollback(tmp_path):
+    dictionary = KnowledgeDictionary(tmp_path / "knowledge.db")
+    dictionary.initialize()
+
+    updated = dictionary.update_mapping(
+        "버뮤다 팬츠",
+        canonical_name="Bermuda Shorts",
+        category="lower_body",
+        aliases=["Bermuda pants"],
+    )
+    assert updated["canonical_name"] == "bermuda_shorts"
+    assert "Bermuda pants" in updated["aliases"]
+    assert dictionary.resolve("버뮤다 팬츠") is not None
+
+    assert dictionary.rollback("버뮤다 팬츠") is True
+    assert dictionary.resolve("버뮤다 팬츠") is None

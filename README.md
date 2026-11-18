@@ -210,3 +210,31 @@ natural-language query
 
 `0.9` 미만 매핑은 `rejected` 상태로 기록하며 검색 캐시에서 사용하지 않습니다.
 0.9 이상 매핑만 다음 쿼리의 즉시 치환에 사용합니다.
+
+## 지식 사전 교차 평가
+
+threshold별로 여러 번 실행해 precision, recall, 잘못 학습한 매핑 수,
+Ollama 호출 수, 캐시 hit 수, 평균 latency를 측정합니다.
+
+```bash
+PYTHONPATH=src python scripts/evaluate_knowledge_dictionary.py \
+  --runs 3 \
+  --output artifacts/knowledge_dictionary_evaluation.json
+```
+
+평가는 고정 사전 baseline과 `0.7`, `0.8`, `0.9`, `0.95` threshold를
+교차 비교하며, 실제 `artifacts/search.db`의 detection/crop 준비 상태도 함께
+보고합니다. 수동 attribute는 실제 의류 ground truth가 아니므로 검색 정확도
+평가와 분리해서 해석합니다.
+
+30개 신조어 세트로 한 차례 실행한 결과는 별도 보고서에 저장할 수 있습니다.
+
+```bash
+PYTHONPATH=src python scripts/evaluate_knowledge_dictionary.py \
+  --runs 1 \
+  --output artifacts/knowledge_dictionary_evaluation_30terms.json
+```
+
+첫 30개 확장 평가에서는 threshold를 변경해도 wrong-learning이 약 11건으로
+동일하게 남았습니다. 이는 threshold보다 canonical mapping과 few-shot 범주를
+추가로 개선해야 한다는 근거가 됩니다.

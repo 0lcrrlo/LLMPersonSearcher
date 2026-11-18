@@ -37,6 +37,27 @@ BASE_TERMS: tuple[Dict[str, object], ...] = (
 )
 
 
+def normalize_alias(value: str) -> str:
+    import re
+
+    normalized = value.strip().lower().replace("-", "_").replace(" ", "_")
+    normalized = re.sub(r"_+", "_", normalized)
+    return normalized.strip("_")
+
+
+def normalize_aliases(term: str, aliases: Iterable[str]) -> List[str]:
+    values = [term, *aliases]
+    normalized: List[str] = []
+    for value in values:
+        alias = value.strip()
+        if alias:
+            canonical_alias = normalize_alias(alias)
+            for candidate in (alias, canonical_alias):
+                if candidate not in normalized:
+                    normalized.append(candidate)
+    return normalized
+
+
 class KnowledgeDictionary:
     """SQLite-backed fashion term aliases and canonical mappings."""
 
@@ -64,6 +85,17 @@ class KnowledgeDictionary:
                     ON knowledge_dictionary(category);
                 """
             )
+            columns = {
+                row[1]
+                for row in connection.execute(
+                    "PRAGMA table_info(knowledge_dictionary)"
+                )
+            }
+            if "evidence_count" not in columns:
+                connection.execute(
+                    "ALTER TABLE knowledge_dictionary "
+                    "ADD COLUMN evidence_count INTEGER NOT NULL DEFAULT 0"
+                )
             for term in BASE_TERMS:
                 connection.execute(
                     """
@@ -119,74 +151,138 @@ class KnowledgeDictionary:
         inference: FashionTermInference,
         *,
         threshold: float = 0.9,
+        pending_threshold: float = 0.7,
+        pending_evidence_count: int = 2,
     ) -> Dict[str, object]:
         if not 0.0 <= threshold <= 1.0:
             raise ValueError("threshold must be between 0 and 1.")
+        if not 0.0 <= pending_threshold <= threshold:
+            raise ValueError("pending_threshold must be between 0 and threshold.")
+        if pending_evidence_count < 1:
+            raise ValueError("pending_evidence_count must be greater than zero.")
 
-        if inference.confidence < threshold:
-            status = "rejected"
-            with sqlite3.connect(self.database_path) as connection:
-                connection.execute(
-                    """
-                    INSERT INTO knowledge_dictionary
-                    (term, canonical_name, category, confidence, aliases,
-                     learning_status, source)
-                    VALUES (?, ?, ?, ?, ?, 'rejected', 'ollama')
-                    ON CONFLICT(term) DO UPDATE SET
-                        canonical_name=excluded.canonical_name,
-                        category=excluded.category,
-                        confidence=excluded.confidence,
-                        aliases=excluded.aliases,
-                        learning_status='rejected',
-                        source='ollama'
-                    """,
-                    (
-                        inference.term,
-                        inference.canonical_name,
-                        inference.category,
-                        inference.confidence,
-                        json.dumps(
-                            list(dict.fromkeys([inference.term, *inference.aliases])),
-                            ensure_ascii=False,
-                        ),
-                    ),
-                )
-        else:
+        aliases = normalize_aliases(inference.term, inference.aliases)
+        canonical_name = normalize_alias(inference.canonical_name)
+        with sqlite3.connect(self.database_path) as connection:
+            existing = connection.execute(
+                "SELECT evidence_count, learning_status "
+                "FROM knowledge_dictionary WHERE term = ?",
+                (inference.term,),
+            ).fetchone()
+        evidence_count = int(existing[0]) + 1 if existing is not None else 1
+        existing_status = existing[1] if existing is not None else None
+
+        if inference.confidence >= threshold:
             status = "verified"
-            aliases = list(dict.fromkeys([inference.term, *inference.aliases]))
-            with sqlite3.connect(self.database_path) as connection:
-                connection.execute(
-                    """
-                    INSERT INTO knowledge_dictionary
-                    (term, canonical_name, category, confidence, aliases,
-                     learning_status, source)
-                    VALUES (?, ?, ?, ?, ?, 'verified', 'ollama')
-                    ON CONFLICT(term) DO UPDATE SET
-                        canonical_name=excluded.canonical_name,
-                        category=excluded.category,
-                        confidence=excluded.confidence,
-                        aliases=excluded.aliases,
-                        learning_status='verified',
-                        source='ollama'
-                    """,
-                    (
-                        inference.term,
-                        inference.canonical_name,
-                        inference.category,
-                        inference.confidence,
-                        json.dumps(aliases, ensure_ascii=False),
-                    ),
-                )
+        elif inference.confidence >= pending_threshold:
+            status = (
+                "verified"
+                if existing_status == "pending"
+                and evidence_count >= pending_evidence_count
+                else "pending"
+            )
+        else:
+            status = "rejected"
+
+        with sqlite3.connect(self.database_path) as connection:
+            connection.execute(
+                """
+                INSERT INTO knowledge_dictionary
+                (term, canonical_name, category, confidence, aliases,
+                 learning_status, source, evidence_count)
+                VALUES (?, ?, ?, ?, ?, ?, 'ollama', ?)
+                ON CONFLICT(term) DO UPDATE SET
+                    canonical_name=excluded.canonical_name,
+                    category=excluded.category,
+                    confidence=excluded.confidence,
+                    aliases=excluded.aliases,
+                    learning_status=excluded.learning_status,
+                    source='ollama',
+                    evidence_count=excluded.evidence_count
+                """,
+                (
+                    inference.term,
+                    canonical_name,
+                    inference.category,
+                    inference.confidence,
+                    json.dumps(aliases, ensure_ascii=False),
+                    status,
+                    evidence_count,
+                ),
+            )
         return {
             "term": inference.term,
-            "canonical_name": inference.canonical_name,
+            "canonical_name": canonical_name,
             "category": inference.category,
             "confidence": inference.confidence,
-            "aliases": list(dict.fromkeys([inference.term, *inference.aliases]))
-            if status == "verified"
-            else [],
+            "aliases": aliases if status == "verified" else [],
             "learning_status": status,
+            "evidence_count": evidence_count,
         }
+
+    def update_mapping(
+        self,
+        term: str,
+        *,
+        canonical_name: str,
+        category: str,
+        aliases: Iterable[str] = (),
+        learning_status: str = "verified",
+        confidence: float = 1.0,
+    ) -> Dict[str, object]:
+        if learning_status not in {"verified", "pending", "rejected"}:
+            raise ValueError("Invalid learning_status.")
+        if not 0.0 <= confidence <= 1.0:
+            raise ValueError("confidence must be between 0 and 1.")
+        normalized_aliases = normalize_aliases(term, aliases)
+        with sqlite3.connect(self.database_path) as connection:
+            connection.execute(
+                """
+                INSERT INTO knowledge_dictionary
+                (term, canonical_name, category, confidence, aliases,
+                 learning_status, source, evidence_count)
+                VALUES (?, ?, ?, ?, ?, ?, 'manual', 0)
+                ON CONFLICT(term) DO UPDATE SET
+                    canonical_name=excluded.canonical_name,
+                    category=excluded.category,
+                    confidence=excluded.confidence,
+                    aliases=excluded.aliases,
+                    learning_status=excluded.learning_status,
+                    source='manual',
+                    evidence_count=excluded.evidence_count
+                """,
+                (
+                    term,
+                    normalize_alias(canonical_name),
+                    category,
+                    confidence,
+                    json.dumps(normalized_aliases, ensure_ascii=False),
+                    learning_status,
+                ),
+            )
+        return {
+            "term": term,
+            "canonical_name": normalize_alias(canonical_name),
+            "category": category,
+            "confidence": confidence,
+            "aliases": normalized_aliases,
+            "learning_status": learning_status,
+        }
+
+    def rollback(self, term: str) -> bool:
+        with sqlite3.connect(self.database_path) as connection:
+            cursor = connection.execute(
+                """
+                UPDATE knowledge_dictionary
+                SET learning_status='rejected',
+                    source='manual_rollback',
+                    confidence=0.0,
+                    evidence_count=0
+                WHERE term = ?
+                """,
+                (term,),
+            )
+            return cursor.rowcount > 0
 
     def fetch_all(self) -> List[Dict[str, object]]:
         with sqlite3.connect(self.database_path) as connection:
