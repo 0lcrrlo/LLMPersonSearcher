@@ -18,6 +18,12 @@ from person_searcher.vision.reid import (
     cosine_similarity,
     rank_similar_crops,
 )
+from person_searcher.domain.models import FashionTermInference
+from person_searcher.query.knowledge_resolver import (
+    OllamaFashionTermResolver,
+    UnknownFashionTermDetector,
+)
+from person_searcher.storage.knowledge_dictionary import KnowledgeDictionary
 
 
 def test_query_uses_elem_match_for_each_item():
@@ -388,3 +394,71 @@ def test_color_histogram_ranks_visually_similar_crops(tmp_path):
     assert ranked[0]["id"] == 2
     assert ranked[0]["similarity"] > ranked[1]["similarity"]
     assert cosine_similarity([1.0, 0.0], [1.0, 0.0]) == 1.0
+
+
+def test_unknown_fashion_terms_are_detected_separately(tmp_path):
+    dictionary = KnowledgeDictionary(tmp_path / "knowledge.db")
+    dictionary.initialize()
+    detector = UnknownFashionTermDetector(dictionary.known_terms())
+
+    assert detector.detect("파란 반팔티를 입은 사람 찾아줘") == []
+    assert detector.detect("크롭톱과 버뮤다 팬츠를 입은 사람 찾아줘") == [
+        "크롭톱",
+        "버뮤다",
+    ]
+
+
+def test_low_confidence_inference_is_rejected(tmp_path):
+    dictionary = KnowledgeDictionary(tmp_path / "knowledge.db")
+    dictionary.initialize()
+    inference = FashionTermInference(
+        term="크롭톱",
+        canonical_name="crop_top",
+        category="upper_body",
+        confidence=0.75,
+        aliases=["크롭톱", "crop top"],
+    )
+
+    result = dictionary.add_inferred(inference, threshold=0.9)
+
+    assert result["learning_status"] == "rejected"
+    assert dictionary.resolve("크롭톱") is None
+
+
+def test_verified_inference_is_cached_after_first_ollama_call(tmp_path):
+    dictionary = KnowledgeDictionary(tmp_path / "knowledge.db")
+    dictionary.initialize()
+
+    class FakeClient:
+        def __init__(self):
+            self.call_count = 0
+
+        def chat(self, **kwargs):
+            self.call_count += 1
+
+            class Message:
+                content = (
+                    '{"term":"크롭톱","canonical_name":"crop_top",'
+                    '"category":"upper_body","confidence":0.96,'
+                    '"aliases":["크롭톱","crop top"]}'
+                )
+
+            class Response:
+                message = Message()
+
+            return Response()
+
+    fake = FakeClient()
+    resolver = OllamaFashionTermResolver(
+        dictionary,
+        threshold=0.9,
+        client=fake,
+    )
+
+    first = resolver.resolve("크롭톱")
+    second = resolver.resolve("크롭톱")
+
+    assert first["learning_status"] == "verified"
+    assert first["cache_hit"] is False
+    assert second["cache_hit"] is True
+    assert fake.call_count == 1

@@ -31,3 +31,21 @@ class PersonAttribute(BaseModel):
     item_type: Optional[str] = None
     confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     source: str = "vision"
+
+
+class FashionTermInference(BaseModel):
+    """Structured result for an unknown fashion term learned through Ollama."""
+
+    term: str
+    canonical_name: str
+    category: Literal[
+        "upper_body",
+        "lower_body",
+        "outerwear",
+        "bag",
+        "shoes",
+        "hat",
+        "accessory",
+    ]
+    confidence: float = Field(ge=0.0, le=1.0)
+    aliases: List[str] = Field(default_factory=list)
