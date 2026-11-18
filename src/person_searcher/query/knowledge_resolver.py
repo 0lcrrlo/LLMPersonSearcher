@@ -28,6 +28,10 @@ STOP_WORDS = {
     "흰",
     "회색",
     "남색",
+    "팬츠",
+    "바지",
+    "티",
+    "반팔",
 }
 
 
@@ -42,7 +46,8 @@ class UnknownFashionTermDetector:
             r"[가-힣]{2,}|[A-Za-z][A-Za-z0-9_-]*",
             query,
         )
-        found: list[str] = []
+        normalized_candidates: list[str] = []
+        compound_tails = {"팬츠", "바지", "티", "반바지"}
         for candidate in candidates:
             normalized = candidate.lower()
             if normalized in STOP_WORDS:
@@ -69,11 +74,28 @@ class UnknownFashionTermDetector:
                     normalized = normalized[: -len(suffix)]
                     break
             if normalized in STOP_WORDS:
+                if normalized not in compound_tails:
+                    continue
+            if normalized in self.known_terms and normalized not in compound_tails:
                 continue
-            if normalized in self.known_terms:
-                continue
-            if normalized not in found:
-                found.append(normalized)
+            if normalized not in normalized_candidates:
+                normalized_candidates.append(normalized)
+
+        found: list[str] = []
+        index = 0
+        while index < len(normalized_candidates):
+            term = normalized_candidates[index]
+            if index + 1 < len(normalized_candidates):
+                next_term = normalized_candidates[index + 1]
+                combined = f"{term} {next_term}"
+                # A compound term followed by a known lower garment alias
+                # is represented as one unknown term.
+                if next_term in compound_tails and term not in self.known_terms:
+                    found.append(combined)
+                    index += 2
+                    continue
+            found.append(term)
+            index += 1
         return found
 
 
@@ -144,6 +166,40 @@ class OllamaFashionTermResolver:
                 category=inference.category,
                 confidence=0.0,
                 aliases=inference.aliases,
+            )
+        canonical_name = (
+            inference.canonical_name.strip()
+            .lower()
+            .replace("-", "_")
+            .replace(" ", "_")
+        )
+        aliases = [
+            alias.strip()
+            for alias in inference.aliases
+            if alias.strip()
+        ]
+        if (
+            not canonical_name
+            or canonical_name in {"top", "wear", "pants", "bottom", "clothes"}
+            or canonical_name.startswith("_")
+            or not re.fullmatch(r"[a-z][a-z0-9_]*", canonical_name)
+        ):
+            inference = FashionTermInference(
+                term=term,
+                canonical_name="unknown",
+                category=inference.category,
+                confidence=0.0,
+                aliases=aliases,
+            )
+        else:
+            inference = FashionTermInference(
+                term=term,
+                canonical_name=canonical_name,
+                category=inference.category,
+                confidence=inference.confidence,
+                aliases=list(dict.fromkeys([term, *aliases]))
+                if aliases
+                else [term],
             )
 
         result = self.dictionary.add_inferred(

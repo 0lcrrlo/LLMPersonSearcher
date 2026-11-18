@@ -404,7 +404,7 @@ def test_unknown_fashion_terms_are_detected_separately(tmp_path):
     assert detector.detect("파란 반팔티를 입은 사람 찾아줘") == []
     assert detector.detect("크롭톱과 버뮤다 팬츠를 입은 사람 찾아줘") == [
         "크롭톱",
-        "버뮤다",
+        "버뮤다 팬츠",
     ]
 
 
