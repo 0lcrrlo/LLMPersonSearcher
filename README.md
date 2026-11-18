@@ -269,3 +269,29 @@ PYTHONPATH=src python scripts/evaluate_knowledge_dictionary.py \
 첫 30개 확장 평가에서는 threshold를 변경해도 wrong-learning이 약 11건으로
 동일하게 남았습니다. 이는 threshold보다 canonical mapping과 few-shot 범주를
 추가로 개선해야 한다는 근거가 됩니다.
+
+## CLIP zero-shot 임시 attribute 추출
+
+전용 attribute 모델이 없는 상태에서도 실제 crop에서 clothing attribute를
+추정할 수 있도록 CLIP zero-shot extractor를 제공합니다.
+
+상체와 하체 crop을 각각 분리해 item type과 color 후보를 비교하며,
+유사도와 후보 간 margin이 부족하면 attribute를 저장하지 않거나
+`unknown` color로 표시합니다.
+
+```bash
+PYTHONPATH=src python scripts/ingest_clip_attributes.py \
+  --database artifacts/search.db \
+  --limit 10 \
+  --confidence 0.20 \
+  --device cpu \
+  --output artifacts/clip_attribute_batch_report.json
+```
+
+이 방식은 임시 baseline으로만 사용합니다.
+
+- 실제 의류 ground truth가 아니다.
+- 특히 작은 crop과 복잡한 배경에서 오분류가 발생할 수 있다.
+- zero-shot confidence를 최종 정확도로 해석하면 안 된다.
+- 전용 attribute 모델이나 VLM ground truth가 준비되면
+  `source=clip_zero_shot` 대신 `source=vision`으로 교체한다.
