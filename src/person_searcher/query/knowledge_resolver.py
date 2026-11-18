@@ -47,10 +47,33 @@ class UnknownFashionTermDetector:
             normalized = candidate.lower()
             if normalized in STOP_WORDS:
                 continue
+            for suffix in (
+                "으로",
+                "에서",
+                "부터",
+                "까지",
+                "로",
+                "을",
+                "를",
+                "은",
+                "는",
+                "이",
+                "가",
+                "와",
+                "과",
+                "에",
+                "의",
+                "만",
+            ):
+                if normalized.endswith(suffix) and len(normalized) > len(suffix):
+                    normalized = normalized[: -len(suffix)]
+                    break
+            if normalized in STOP_WORDS:
+                continue
             if normalized in self.known_terms:
                 continue
-            if candidate not in found:
-                found.append(candidate)
+            if normalized not in found:
+                found.append(normalized)
         return found
 
 

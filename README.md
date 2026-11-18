@@ -186,3 +186,27 @@ PYTHONPATH=src python scripts/search_reid.py \
 ```
 
 출력의 `similarity`가 높을수록 기준 crop과 색상 분포가 유사합니다.
+
+## 미학습 패션 용어 지식 사전
+
+`knowledge_dictionary` 테이블은 기본 패션 용어와 Ollama가 검증한 신조어
+매핑을 저장합니다. 기본 confidence threshold는 `0.9`입니다.
+
+```bash
+PYTHONPATH=src python scripts/demo_knowledge_dictionary.py \
+  "크롭톱과 버뮤다 팬츠를 입은 사람 찾아줘"
+```
+
+처리 흐름:
+
+```text
+natural-language query
+→ unknown-term detection
+→ Ollama inference
+→ confidence threshold
+→ verified dictionary cache
+→ standard SQL taxonomy
+```
+
+`0.9` 미만 매핑은 `rejected` 상태로 기록하며 검색 캐시에서 사용하지 않습니다.
+0.9 이상 매핑만 다음 쿼리의 즉시 치환에 사용합니다.
