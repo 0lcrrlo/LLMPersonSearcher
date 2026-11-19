@@ -8,14 +8,18 @@ An out-of-vocabulary term (롱패딩, 버뮤다 팬츠, 크롭 셔츠) is decomp
 * ``clip_prompt`` - short English phrase for the CLIP text encoder
 
 The LLM's own (verbalized) confidence is recorded but *not* used for the
-learning decision, because it is badly calibrated (it clustered at 0.95-0.99
-in our 30-term run; see Xiong et al., ICLR 2024).  Instead the knowledge
-certainty is
+learning decision, because it is badly calibrated (only the values
+0.7/0.8/0.9/1.0 appeared in E1; see Xiong et al., ICLR 2024).
 
-    c_k = agreement(self-consistency over k samples)
-          x head_factor(Korean head-noun category agreement)
-          x validity(base_type lies under category in the concept graph)
+Head-anchored decomposition (default):
+  * known head noun (롱+패딩, 버뮤다+팬츠): the head fixes category/base type.
+      LLM agrees with the head          -> c_k = max(agreement, head_prior)
+      LLM refines under the head        -> c_k = agreement (needs >= verify)
+      LLM contradicts / is uncertain    -> replaced by the head, c_k = head_prior
+  * no known head (맨투맨, 슬립온): c_k = agreement x 0.85 x schema validity
 
+``anchor_head=False`` keeps the earlier verify-only variant for ablation.
+Sampling stops after two votes when they agree (adaptive self-consistency).
 Pending terms accumulate one extra vote every time they are queried again,
 so frequently used terms are verified or rejected by evidence over time.
 """
@@ -107,6 +111,9 @@ class TermDecomposer:
         verify_threshold: float = 0.8,
         pending_threshold: float = 0.5,
         max_votes: int = 9,
+        anchor_head: bool = True,
+        head_prior: float = 0.9,
+        early_stop: bool = True,
         client: Any = None,
     ) -> None:
         if samples < 1:
@@ -122,6 +129,9 @@ class TermDecomposer:
         self.verify_threshold = verify_threshold
         self.pending_threshold = pending_threshold
         self.max_votes = max_votes
+        self.anchor_head = anchor_head
+        self.head_prior = head_prior
+        self.early_stop = early_stop
         self._client = client
 
     @property
@@ -163,9 +173,12 @@ class TermDecomposer:
             return self._from_record(cached, cache_hit=True, llm_calls=0, started=started)
 
         votes: List[Dict[str, object]] = list(cached["votes"]) if cached else []
-        sample_count = 1 if cached else self.samples
-        new_samples = [self.sample(term, seed=len(votes) + index) for index in range(sample_count)]
-        votes.extend(sample for sample in new_samples if sample is not None)
+        if cached:
+            new_votes = self.collect_votes(term, seed_base=len(votes), samples=1)
+        else:
+            new_votes = self.collect_votes(term)
+        sample_count = len(new_votes)
+        votes.extend(new_votes)
         if not votes:
             raise ValueError(f"Ollama returned no valid decomposition for term: {term}")
 
@@ -223,15 +236,50 @@ class TermDecomposer:
             "confidence": parsed.confidence,
         }
 
-    def aggregate(self, term: str, votes: List[Dict[str, object]]) -> Dict[str, object]:
-        keys = Counter((vote["category"], vote["base_type"]) for vote in votes)
+    def collect_votes(
+        self,
+        term: str,
+        *,
+        seed_base: int = 0,
+        samples: Optional[int] = None,
+    ) -> List[Dict[str, object]]:
+        """Adaptive self-consistency: stop early when the first two samples agree."""
+
+        limit = samples or self.samples
+        votes: List[Dict[str, object]] = []
+        for index in range(limit):
+            vote = self.sample(term, seed=seed_base + index)
+            if vote is not None:
+                votes.append(vote)
+            if (
+                self.early_stop
+                and len(votes) == 2
+                and _key(votes[0]) == _key(votes[1])
+            ):
+                break
+        return votes
+
+    def aggregate(
+        self,
+        term: str,
+        votes: List[Dict[str, object]],
+        *,
+        anchor_head: Optional[bool] = None,
+    ) -> Dict[str, object]:
+        """Majority vote, then head-anchored decomposition.
+
+        Korean compounds are mostly [modifier]+[head noun].  When the head noun
+        is a known lexicon node it fixes the skeleton (category, base type) and
+        the LLM may only *refine* it (a subtype under the head, modifiers, the
+        English phrase).  An LLM answer that contradicts the head is replaced by
+        the head.  Terms without a known head rely on the verified LLM answer.
+        """
+
+        anchor = self.anchor_head if anchor_head is None else anchor_head
+        keys = Counter(_key(vote) for vote in votes)
         (category, base_type), majority = keys.most_common(1)[0]
         agreement = majority / len(votes)
-        winners = [
-            vote
-            for vote in votes
-            if (vote["category"], vote["base_type"]) == (category, base_type)
-        ]
+        winners = [vote for vote in votes if _key(vote) == (category, base_type)]
         modifier_counts = Counter(
             modifier for vote in winners for modifier in vote["modifiers"]
         )
@@ -243,13 +291,42 @@ class TermDecomposer:
         clip_prompt = next(
             (vote["clip_prompt"] for vote in winners if vote["clip_prompt"]), ""
         )
-
-        head = self.graph.head_consistency(term, str(category))
-        head_check = {True: "consistent", False: "conflict", None: "unverifiable"}[head]
         schema_valid = self.graph.is_consistent(str(category), str(base_type))
-        knowledge_certainty = round(
-            agreement * HEAD_FACTOR[head_check] * (1.0 if schema_valid else 0.5), 4
-        )
+        validity = 1.0 if schema_valid else 0.5
+        head = self.graph.head_noun(term)
+
+        if head is None:
+            head_check = "unverifiable"
+            knowledge_certainty = agreement * HEAD_FACTOR[head_check] * validity
+        elif not anchor:
+            consistent = self.graph.category_matches(head.category, str(category))
+            head_check = "consistent" if consistent else "conflict"
+            knowledge_certainty = agreement * HEAD_FACTOR[head_check] * validity
+        else:
+            category_ok = self.graph.category_matches(head.category, str(category))
+            under_head = (
+                bool(base_type)
+                if not head.item_type
+                else base_type in self.graph.descendants_and_self(head.item_type)
+            )
+            if schema_valid and category_ok and base_type == head.item_type:
+                head_check = "consistent"
+                knowledge_certainty = max(agreement, self.head_prior)
+            elif (
+                schema_valid
+                and category_ok
+                and under_head
+                and agreement >= self.verify_threshold
+            ):
+                # LLM adds specificity under the head (팬츠 -> jeans, 톱 -> t_shirt).
+                head_check = "refined"
+                knowledge_certainty = agreement
+            else:
+                head_check = "corrected"
+                category, base_type = head.category, head.item_type
+                schema_valid = True
+                knowledge_certainty = self.head_prior
+        knowledge_certainty = round(knowledge_certainty, 4)
         if knowledge_certainty >= self.verify_threshold:
             status = "verified"
         elif knowledge_certainty >= self.pending_threshold:
@@ -301,6 +378,10 @@ class TermDecomposer:
                 "votes": len(record["votes"]),
             },
         )
+
+
+def _key(vote: Dict[str, object]) -> Tuple[str, str]:
+    return str(vote["category"]), str(vote["base_type"])
 
 
 def _elapsed(started: float) -> float:

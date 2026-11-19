@@ -91,23 +91,52 @@ def test_decomposer_verifies_consistent_majority(tmp_path):
     assert resolved.base_type == "padded_coat"
     assert resolved.modifiers == ["long"]
     assert resolved.knowledge_certainty == 1.0
-    assert len(client.calls) == 3
+    assert resolved.details["head_check"] == "consistent"
+    # Adaptive self-consistency: two agreeing votes are enough.
+    assert len(client.calls) == 2
 
     cached = decomposer.resolve("롱패딩")
     assert cached.cache_hit is True
-    assert len(client.calls) == 3
+    assert len(client.calls) == 2
 
 
-def test_decomposer_rejects_head_noun_conflict_despite_high_llm_confidence(tmp_path):
+def test_verify_only_rejects_head_noun_conflict_despite_high_llm_confidence(tmp_path):
     # LLM is confident (0.99) but maps a 팬츠 compound to upper_body.
     client = FakeClient([_decomposition("upper_body", "t_shirt", confidence=0.99, term="버뮤다 팬츠")])
     decomposer = TermDecomposer(
-        TermDecompositionStore(tmp_path / "t.db"), samples=3, client=client
+        TermDecompositionStore(tmp_path / "t.db"), samples=3, anchor_head=False, client=client
     )
     resolved = decomposer.resolve("버뮤다 팬츠")
     assert resolved.details["head_check"] == "conflict"
     assert resolved.learning_status == "rejected"
     assert resolved.details["verbalized_confidence"] == 0.99
+
+
+def test_head_anchoring_corrects_contradicting_llm_answer(tmp_path):
+    client = FakeClient([_decomposition("upper_body", "t_shirt", confidence=0.99, term="버뮤다 팬츠")])
+    decomposer = TermDecomposer(TermDecompositionStore(tmp_path / "t.db"), client=client)
+    resolved = decomposer.resolve("버뮤다 팬츠")
+    assert resolved.details["head_check"] == "corrected"
+    assert (resolved.category, resolved.base_type) == ("lower_body", "pants")
+    assert resolved.knowledge_certainty == 0.9
+
+
+def test_head_anchoring_accepts_confident_refinement_under_head():
+    decomposer = TermDecomposer.__new__(TermDecomposer)
+    decomposer.graph = FashionConceptGraph()
+    decomposer.anchor_head, decomposer.head_prior = True, 0.9
+    decomposer.verify_threshold, decomposer.pending_threshold = 0.8, 0.5
+    refined = decomposer.aggregate(
+        "스키니 팬츠", [_decomposition("lower_body", "jeans", term="스키니 팬츠")] * 3
+    )
+    assert refined["head_check"] == "refined" and refined["base_type"] == "jeans"
+    unsure = decomposer.aggregate(
+        "스키니 팬츠",
+        [_decomposition("lower_body", "jeans"), _decomposition("lower_body", "leggings"),
+         _decomposition("lower_body", "jeans")],
+    )
+    # 2/3 agreement is not enough to go below the head: fall back to pants.
+    assert unsure["head_check"] == "corrected" and unsure["base_type"] == "pants"
 
 
 def test_decomposer_pending_term_accumulates_votes(tmp_path):
@@ -120,7 +149,7 @@ def test_decomposer_pending_term_accumulates_votes(tmp_path):
         ]
     )
     decomposer = TermDecomposer(
-        TermDecompositionStore(tmp_path / "t.db"), samples=3, client=client
+        TermDecompositionStore(tmp_path / "t.db"), samples=3, early_stop=False, client=client
     )
     first = decomposer.resolve("보디수트")
     # agreement 2/3 x unverifiable head 0.85 = 0.567 -> pending
