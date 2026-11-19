@@ -146,6 +146,18 @@ def aggregate(results: Sequence[Dict[str, object]]) -> Dict[str, object]:
     }
 
 
+def flat_graph(graph: ConstraintGraph) -> ConstraintGraph:
+    """Same LLM output squeezed into a flat schema: no negation/forgetting,
+    every remaining condition treated as certain (fair same-LLM baseline)."""
+
+    items = [
+        item.model_copy(update={"speaker_certainty": 1.0})
+        for item in graph.items
+        if item.polarity == "positive"
+    ]
+    return ConstraintGraph(query=graph.query, items=items)
+
+
 def legacy_graph(query: str, parser) -> ConstraintGraph:
     condition = parser.parse(query)
     items = []
@@ -199,6 +211,7 @@ def main() -> None:
         try:
             fused, trace = graph_parser.parse_with_trace(query["query"])
             record["fused"] = score_graph(query["items"], fused)
+            record["flat"] = score_graph(query["items"], flat_graph(fused))
             record["llm_only"] = score_graph(query["items"], trace.llm_only_graph)
             record["latency_ms"] = trace.latency_ms
             record["llm_calls"] = trace.llm_calls
@@ -231,7 +244,7 @@ def main() -> None:
         "views": {},
         "by_type": {},
     }
-    views = ["llm_only", "fused"] + (["legacy"] if args.with_legacy else [])
+    views = ["flat", "llm_only", "fused"] + (["legacy"] if args.with_legacy else [])
     for view in views:
         summary["views"][view] = aggregate([record[view] for record in records if view in record])
     for query_type in sorted({record["type"] for record in records}):
