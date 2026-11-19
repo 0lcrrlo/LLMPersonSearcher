@@ -135,11 +135,13 @@ class OllamaFashionTermResolver:
             "Map the unknown Korean fashion term to one canonical clothing "
             "attribute. Return only the requested JSON schema. "
             "Do not guess when uncertain; use confidence below 0.9. "
+            # Examples must not overlap with the evaluation terms; the old
+            # examples (크롭톱, 버뮤다 팬츠, ...) leaked answers into the 6-term run.
             "Examples: "
-            "크롭톱 -> crop_top, upper_body, 0.98. "
-            "버뮤다 팬츠 -> bermuda_shorts, lower_body, 0.98. "
-            "하이웨이스트 팬츠 -> high_waist_pants, lower_body, 0.97. "
-            "오버핏 아우터 -> oversized_outerwear, outerwear, 0.96. "
+            "데님 재킷 -> denim_jacket, outerwear, 0.97. "
+            "조거 팬츠 -> jogger_pants, lower_body, 0.97. "
+            "체크 셔츠 -> checked_shirt, upper_body, 0.96. "
+            "에코백 -> canvas_tote_bag, bag, 0.95. "
             "Use lowercase snake_case canonical_name and the category "
             "suggested by the term. "
             f"Unknown term: {term}"
@@ -166,7 +168,9 @@ class OllamaFashionTermResolver:
             raise ValueError(
                 f"Ollama returned an invalid mapping for term: {term}"
             ) from exc
-        if inference.term.strip().lower() != term.strip().lower():
+        # Compare whitespace-insensitively: "미니스커트" vs "미니 스커트" used
+        # to zero the confidence and was counted as a false negative.
+        if "".join(inference.term.lower().split()) != "".join(term.lower().split()):
             inference = FashionTermInference(
                 term=term,
                 canonical_name=inference.canonical_name,
