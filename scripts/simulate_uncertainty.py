@@ -155,9 +155,9 @@ def knowledge_sampler(path: Optional[Path]):
         for row in report["runs"][0]["rows"]:
             if row.get("proposed_score") is None:
                 continue
-            (correct_scores if row["proposed_correct"] else wrong_scores).append(
-                float(row["proposed_score"])
-            )
+            # A wrong mapping in the simulation is a *harmful* one (sibling type).
+            harmful = row.get("proposed_judgement") == "harmful"
+            (wrong_scores if harmful else correct_scores).append(float(row["proposed_score"]))
 
     def sample(correct: bool, rng: random.Random) -> float:
         pool = correct_scores if correct else wrong_scores
@@ -281,7 +281,7 @@ def main() -> None:
     parser.add_argument("--people", type=int, default=500)
     parser.add_argument("--queries", type=int, default=300)
     parser.add_argument("--seeds", type=int, default=3)
-    parser.add_argument("--e1-report", type=Path, default=Path("artifacts/term_decomposer_evaluation.json"))
+    parser.add_argument("--e1-report", type=Path, default=Path("artifacts/term_eval_ood_terms_holdout.json"))
     parser.add_argument("--output", type=Path, default=Path("artifacts/uncertainty_simulation.json"))
     args = parser.parse_args()
 
