@@ -1,0 +1,404 @@
+"""Execute an uncertainty-weighted constraint graph against SQLite.
+
+Edge weight  w = c_s (speaker) x c_k (knowledge)
+
+    polarity unknown              -> IGNORED
+    w <  soft_floor               -> IGNORED
+    positive, w >= hard_threshold -> HARD_FILTER     (SQL)
+    positive, otherwise           -> SOFT_SCORE      (ranking only)
+    negative, w >= hard_threshold -> NEGATIVE_FILTER (SQL NOT EXISTS)
+    negative, otherwise           -> NEGATIVE_PENALTY
+    modifiers / unresolved term   -> + CLIP_RERANK
+
+Perception-aware filtering: a candidate is excluded only when *both* sides
+are confident - the witness (w >= hard_threshold) and the camera
+(c_p >= perception_threshold).  A hard edge therefore keeps a detection when
+a matching row exists OR when no confident row exists for that body region,
+so a vision-extractor mistake cannot silently delete the true person.
+
+Candidate score (perception confidence c_p from ``person_attribute``)::
+
+    score = sum_pos(w * m) - sum_neg_soft(w * m) / sum_pos(w)
+    m     = max over rows of field_match(row) * c_p(row)
+
+When the hard filters return nothing, the graph is relaxed step by step:
+item types walk up the is-a chain, then the weakest hard edge is demoted
+to a soft edge.  Every step is recorded so an operator can see *why* a
+candidate was returned.
+"""
+
+import sqlite3
+from contextlib import closing
+import time
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+from person_searcher.domain.constraint_graph import ConstraintGraph, ItemNode
+from person_searcher.domain.fashion_graph import FashionConceptGraph
+from person_searcher.domain.vocabulary import CATEGORY_MATCH_GROUP
+
+
+class EdgeRoute(str, Enum):
+    HARD_FILTER = "hard_filter"
+    SOFT_SCORE = "soft_score"
+    NEGATIVE_FILTER = "negative_filter"
+    NEGATIVE_PENALTY = "negative_penalty"
+    IGNORED = "ignored"
+
+
+@dataclass
+class ExecutorConfig:
+    hard_threshold: float = 0.8
+    soft_floor: float = 0.2
+    inner_layer_cap: float = 0.7
+    negative_evidence_confidence: float = 0.5
+    perception_threshold: float = 0.7
+    clip_weight: float = 0.3
+    use_speaker: bool = True
+    use_knowledge: bool = True
+    use_perception: bool = True
+    use_relaxation: bool = True
+    use_relations: bool = True
+    legacy_all_hard: bool = False  # baseline: flat schema, every item is hard
+
+
+@dataclass
+class PlannedEdge:
+    item: ItemNode
+    weight: float
+    route: EdgeRoute
+    relax_level: int = 0
+    use_clip: bool = False
+
+    def type_at_level(self, graph: FashionConceptGraph) -> str:
+        chain = graph.relaxation_chain(self.item.item_type)
+        return chain[min(self.relax_level, len(chain) - 1)]
+
+
+@dataclass
+class SearchOutcome:
+    results: List[Dict[str, object]]
+    plan: List[PlannedEdge]
+    relaxation_steps: List[str] = field(default_factory=list)
+    candidate_count: int = 0
+    latency_ms: float = 0.0
+    clip_prompt: str = ""
+
+    def route_summary(self) -> Dict[str, int]:
+        summary: Dict[str, int] = {}
+        for edge in self.plan:
+            summary[edge.route.value] = summary.get(edge.route.value, 0) + 1
+            if edge.use_clip:
+                summary["clip_rerank"] = summary.get("clip_rerank", 0) + 1
+        return summary
+
+
+class GraphSearchExecutor:
+    def __init__(
+        self,
+        database_path: Path,
+        *,
+        graph: Optional[FashionConceptGraph] = None,
+        config: Optional[ExecutorConfig] = None,
+        embedder=None,
+        embedding_cache=None,
+    ) -> None:
+        self.database_path = database_path
+        self.graph = graph or FashionConceptGraph()
+        self.config = config or ExecutorConfig()
+        self.embedder = embedder
+        self.embedding_cache = embedding_cache
+
+    # ----------------------------------------------------------------- plan
+    def plan(self, constraint_graph: ConstraintGraph) -> List[PlannedEdge]:
+        config = self.config
+        inner = set(constraint_graph.inner_layers()) if config.use_relations else set()
+        planned: List[PlannedEdge] = []
+        for item in constraint_graph.items:
+            if not item.has_attribute_constraint():
+                continue
+            if config.legacy_all_hard:
+                route = (
+                    EdgeRoute.HARD_FILTER
+                    if item.polarity == "positive"
+                    else EdgeRoute.IGNORED
+                )
+                planned.append(PlannedEdge(item=item, weight=1.0, route=route))
+                continue
+
+            speaker = item.speaker_certainty if config.use_speaker else 1.0
+            knowledge = item.knowledge_certainty if config.use_knowledge else 1.0
+            weight = speaker * knowledge
+            if item.node_id in inner:
+                # An inner layer is only partly visible on camera, so it is
+                # never trusted enough to exclude candidates on its own.
+                weight = min(weight, config.inner_layer_cap)
+            weight = round(weight, 6)
+
+            if item.polarity == "unknown" or weight < config.soft_floor:
+                route = EdgeRoute.IGNORED
+            elif item.polarity == "negative":
+                route = (
+                    EdgeRoute.NEGATIVE_FILTER
+                    if weight >= config.hard_threshold
+                    else EdgeRoute.NEGATIVE_PENALTY
+                )
+            else:
+                route = (
+                    EdgeRoute.HARD_FILTER
+                    if weight >= config.hard_threshold
+                    else EdgeRoute.SOFT_SCORE
+                )
+            use_clip = (
+                item.polarity == "positive"
+                and route is not EdgeRoute.IGNORED
+                and bool(item.modifiers or item.clip_prompt)
+            )
+            planned.append(
+                PlannedEdge(item=item, weight=weight, route=route, use_clip=use_clip)
+            )
+        return planned
+
+    # --------------------------------------------------------------- search
+    def search(
+        self,
+        constraint_graph: ConstraintGraph,
+        *,
+        limit: int = 20,
+        candidate_limit: int = 5000,
+    ) -> SearchOutcome:
+        if limit <= 0:
+            raise ValueError("limit must be greater than zero.")
+        started = time.perf_counter()
+        plan = self.plan(constraint_graph)
+        steps: List[str] = []
+
+        candidates = self._filter(plan, candidate_limit)
+        while not candidates and self.config.use_relaxation:
+            step = self._relax_once(plan)
+            if step is None:
+                break
+            steps.append(step)
+            candidates = self._filter(plan, candidate_limit)
+
+        attributes = self._attributes_for([row["id"] for row in candidates])
+        scored = [self._score(row, attributes.get(row["id"], []), plan) for row in candidates]
+
+        clip_prompt = self._clip_prompt(plan)
+        if clip_prompt and self.embedder is not None and scored:
+            self._apply_clip(scored, clip_prompt)
+
+        scored.sort(key=lambda row: (-float(row["score"]), int(row["id"])))
+        return SearchOutcome(
+            results=scored[:limit],
+            plan=plan,
+            relaxation_steps=steps,
+            candidate_count=len(candidates),
+            latency_ms=round((time.perf_counter() - started) * 1000, 3),
+            clip_prompt=clip_prompt,
+        )
+
+    # -------------------------------------------------------------- filters
+    def _filter(self, plan: Sequence[PlannedEdge], candidate_limit: int) -> List[Dict[str, object]]:
+        clauses: List[str] = []
+        parameters: List[object] = []
+        for edge in plan:
+            if edge.route is EdgeRoute.HARD_FILTER:
+                sql, params = self._exists_clause(edge, min_confidence=None)
+                if self.config.use_perception and not self.config.legacy_all_hard:
+                    region_sql, region_params = self._exists_clause(
+                        edge,
+                        min_confidence=self.config.perception_threshold,
+                        region_only=True,
+                    )
+                    clauses.append(f"(EXISTS ({sql}) OR NOT EXISTS ({region_sql}))")
+                    parameters.extend(params + region_params)
+                else:
+                    clauses.append(f"EXISTS ({sql})")
+                    parameters.extend(params)
+            elif edge.route is EdgeRoute.NEGATIVE_FILTER:
+                min_conf = (
+                    self.config.negative_evidence_confidence
+                    if self.config.use_perception
+                    else None
+                )
+                sql, params = self._exists_clause(edge, min_confidence=min_conf)
+                clauses.append(f"NOT EXISTS ({sql})")
+                parameters.extend(params)
+
+        query = (
+            "SELECT detection.id, detection.video_id, detection.frame_number, "
+            "detection.category, detection.crop_path FROM person_detection AS detection"
+        )
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
+        query += " ORDER BY detection.id LIMIT ?"
+        parameters.append(candidate_limit)
+        with closing(sqlite3.connect(self.database_path)) as connection:
+            connection.row_factory = sqlite3.Row
+            rows = connection.execute(query, parameters).fetchall()
+        return [dict(row) for row in rows]
+
+    def _exists_clause(
+        self,
+        edge: PlannedEdge,
+        *,
+        min_confidence: Optional[float],
+        region_only: bool = False,
+    ) -> Tuple[str, List[object]]:
+        item = edge.item
+        categories = CATEGORY_MATCH_GROUP.get(item.category, (item.category,))
+        match = ["attribute.detection_id = detection.id"]
+        params: List[object] = []
+        match.append(f"attribute.category IN ({_marks(categories)})")
+        params.extend(categories)
+        if region_only:
+            match.append("COALESCE(attribute.confidence, 1.0) >= ?")
+            params.append(min_confidence)
+            return (
+                "SELECT 1 FROM person_attribute AS attribute WHERE " + " AND ".join(match),
+                params,
+            )
+        if item.colors:
+            match.append(f"attribute.color IN ({_marks(item.colors)})")
+            params.extend(item.colors)
+        item_type = edge.type_at_level(self.graph)
+        if item_type:
+            types = self.graph.descendants_and_self(item_type)
+            match.append(f"attribute.item_type IN ({_marks(types)})")
+            params.extend(types)
+        if min_confidence is not None:
+            match.append("COALESCE(attribute.confidence, 1.0) >= ?")
+            params.append(min_confidence)
+        return (
+            "SELECT 1 FROM person_attribute AS attribute WHERE " + " AND ".join(match),
+            params,
+        )
+
+    def _relax_once(self, plan: List[PlannedEdge]) -> Optional[str]:
+        hard = [edge for edge in plan if edge.route is EdgeRoute.HARD_FILTER]
+        # 1) generalize item types along the is-a chain (most specific first)
+        for edge in sorted(hard, key=lambda edge: edge.weight):
+            chain = self.graph.relaxation_chain(edge.item.item_type)
+            if edge.relax_level < len(chain) - 1:
+                before = edge.type_at_level(self.graph) or edge.item.category
+                edge.relax_level += 1
+                after = edge.type_at_level(self.graph) or edge.item.category
+                return f"{edge.item.node_id}: is_a relax {before} -> {after}"
+        # 2) demote the weakest hard edge to a soft edge
+        if hard:
+            weakest = min(hard, key=lambda edge: edge.weight)
+            weakest.route = EdgeRoute.SOFT_SCORE
+            return f"{weakest.item.node_id}: hard -> soft (w={weakest.weight:.2f})"
+        return None
+
+    # -------------------------------------------------------------- scoring
+    def _attributes_for(self, ids: Sequence[int]) -> Dict[int, List[Dict[str, object]]]:
+        grouped: Dict[int, List[Dict[str, object]]] = {}
+        if not ids:
+            return grouped
+        with closing(sqlite3.connect(self.database_path)) as connection:
+            connection.row_factory = sqlite3.Row
+            for start in range(0, len(ids), 900):
+                chunk = list(ids[start : start + 900])
+                rows = connection.execute(
+                    "SELECT detection_id, category, color, item_type, confidence "
+                    f"FROM person_attribute WHERE detection_id IN ({_marks(chunk)})",
+                    chunk,
+                ).fetchall()
+                for row in rows:
+                    grouped.setdefault(int(row["detection_id"]), []).append(dict(row))
+        return grouped
+
+    def _edge_match(self, edge: PlannedEdge, rows: Sequence[Dict[str, object]]) -> float:
+        item = edge.item
+        best = 0.0
+        for row in rows:
+            if not self.graph.category_matches(item.category, str(row["category"])):
+                continue
+            components: List[float] = []
+            if item.colors:
+                components.append(1.0 if row["color"] in item.colors else 0.0)
+            if item.item_type:
+                components.append(self.graph.type_similarity(item.item_type, row["item_type"]))
+            field_match = sum(components) / len(components) if components else 1.0
+            perception = 1.0
+            if self.config.use_perception and row["confidence"] is not None:
+                perception = float(row["confidence"])
+            best = max(best, field_match * perception)
+        return best
+
+    def _score(
+        self,
+        detection: Dict[str, object],
+        rows: Sequence[Dict[str, object]],
+        plan: Sequence[PlannedEdge],
+    ) -> Dict[str, object]:
+        positive_total = 0.0
+        positive_score = 0.0
+        penalty = 0.0
+        explanation = []
+        for edge in plan:
+            if edge.route is EdgeRoute.IGNORED:
+                continue
+            match = self._edge_match(edge, rows)
+            if edge.route in (EdgeRoute.HARD_FILTER, EdgeRoute.SOFT_SCORE):
+                positive_total += edge.weight
+                positive_score += edge.weight * match
+            elif edge.route is EdgeRoute.NEGATIVE_PENALTY:
+                penalty += edge.weight * match
+            explanation.append(
+                {
+                    "node": edge.item.node_id,
+                    "route": edge.route.value,
+                    "weight": edge.weight,
+                    "match": round(match, 4),
+                }
+            )
+        score = (positive_score - penalty) / positive_total if positive_total else -penalty
+        return {
+            **detection,
+            "attribute_score": round(score, 6),
+            "score": round(score, 6),
+            "explanation": explanation,
+        }
+
+    # ----------------------------------------------------------------- CLIP
+    @staticmethod
+    def _clip_prompt(plan: Sequence[PlannedEdge]) -> str:
+        phrases = []
+        for edge in plan:
+            if not edge.use_clip:
+                continue
+            item = edge.item
+            noun = item.clip_prompt or " ".join(
+                [*item.modifiers, item.item_type or item.category]
+            ).replace("_", " ")
+            color = " or ".join(item.colors)
+            phrases.append(f"{color} {noun}".strip())
+        return ("a person wearing " + " and ".join(phrases)) if phrases else ""
+
+    def _apply_clip(self, scored: List[Dict[str, object]], prompt: str) -> None:
+        from person_searcher.vision.multimodal import rank_multimodal
+
+        ranked = rank_multimodal(
+            prompt,
+            scored,
+            self.embedder,
+            self.embedding_cache,
+        )
+        similarities = {int(row["id"]): float(row["multimodal_similarity"]) for row in ranked}
+        low, high = min(similarities.values()), max(similarities.values())
+        span = high - low
+        alpha = self.config.clip_weight
+        for row in scored:
+            similarity = similarities[int(row["id"])]
+            normalized = (similarity - low) / span if span > 0 else 0.0
+            row["clip_similarity"] = round(similarity, 6)
+            row["score"] = round((1 - alpha) * float(row["attribute_score"]) + alpha * normalized, 6)
+
+
+def _marks(values: Sequence[object]) -> str:
+    return ", ".join("?" for _ in values)
