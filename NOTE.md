@@ -110,3 +110,34 @@ python -m pip install -e ".[ollama]"
 PYTHONPATH=src python scripts/test_ollama_parser.py \
  "파란 상의에 검은 하의를 입은 사람 찾아줘"
 ```
+## 5. 불확실성 인지 제약 그래프 검색 (feat/uncertainty-constraint-graph)
+
+목격자형 한국어 진술을 **가중 제약 그래프**로 파싱하고, 세 가지 불확실성을 결합해
+엣지별로 실행 방식을 결정합니다.
+
+| 불확실성 | 기호 | 출처 |
+|---|---|---|
+| 화자 (목격자가 확신하는가) | `c_s` | LLM 판단 + 한국어 표지어 규칙(`query/hedge.py`) 교차 확인 |
+| 지식 (용어를 제대로 이해했는가) | `c_k` | 고정 사전 1.0 / 자가학습 사전: self-consistency × 핵심 명사 일관성 × 스키마 유효성 |
+| 지각 (영상 속성 추출이 정확한가) | `c_p` | `person_attribute.confidence` (attribute extractor 출력) |
+
+- `w = c_s × c_k`. `w ≥ 0.8`이면 SQL hard filter, 그 미만이면 soft score, 부정은 NOT EXISTS 또는 감점, 기억 안 남은 무시합니다.
+- 후보 제외는 **목격자와 카메라가 모두 확신할 때만** 일어납니다 (`c_p ≥ 0.7`인 모순 행이 있을 때).
+- 결과가 0건이면 is-a 그래프를 따라 단계적으로 완화합니다 (`padded_coat → coat → outerwear`).
+- 스키마 밖 수식어(cropped, oversized 등)는 `--clip` 옵션으로 CLIP 재정렬에 사용합니다.
+
+```bash
+PYTHONPATH=src python scripts/search_graph.py "아마 남색 패딩이었던 것 같은데 검정일 수도 있어요, 모자는 안 썼어요"
+```
+
+### 평가
+```bash
+# E1: 미등록 용어 매핑 검증 (eval/ood_terms.json, 56개 dev/test)
+PYTHONPATH=src python scripts/evaluate_term_decomposer.py --samples 5
+# E2: 쿼리 → 제약 그래프 파싱 (eval/graph_queries.json, 60개 dev/test)
+PYTHONPATH=src python scripts/evaluate_graph_parser.py --split test --with-legacy
+# E3-sim: 합성 갤러리 ablation (실제 정답 라벨이 생기기 전까지 사용하는 시뮬레이션)
+PYTHONPATH=src python scripts/simulate_uncertainty.py --people 500 --queries 300 --seeds 3
+```
+- 평가셋의 few-shot 예시와 평가 항목은 겹치지 않게 분리되어 있습니다.
+- E3-sim의 오류율은 모두 인자로 주어진 가정값이며, 결과 JSON에 함께 저장됩니다. 논문에는 시뮬레이션으로 명시해야 합니다.

@@ -1,0 +1,183 @@
+{
+  "description": "Korean witness-style queries with gold constraint graphs. category/item_type list acceptable answers. band = hard (plain/certain speaker) or soft (probable/possible); ignored for unknown items. Types: plain, hedged, negation (incl. unknown/forgotten), complex (layering, multi-item, mixed). None overlaps the parser few-shot examples.",
+  "queries": [
+    {"id": "q01", "split": "dev", "type": "plain", "query": "파란 티셔츠에 검은 청바지를 입은 사람", "items": [
+      {"category": ["upper_body"], "item_type": ["t_shirt"], "colors": ["blue"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["jeans"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q02", "split": "dev", "type": "plain", "query": "흰색 셔츠와 회색 치마를 입은 여자", "items": [
+      {"category": ["upper_body"], "item_type": ["shirt"], "colors": ["white"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["skirt"], "colors": ["gray"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q03", "split": "dev", "type": "plain", "query": "빨간 모자를 쓰고 검은 백팩을 멘 사람", "items": [
+      {"category": ["hat"], "item_type": ["hat"], "colors": ["red"], "polarity": "positive", "band": "hard"},
+      {"category": ["bag"], "item_type": ["backpack"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q04", "split": "dev", "type": "plain", "query": "남색 롱패딩을 입은 사람", "items": [
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["navy"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q05", "split": "dev", "type": "plain", "query": "베이지 트렌치코트에 갈색 구두", "items": [
+      {"category": ["outerwear"], "item_type": ["coat"], "colors": ["beige"], "polarity": "positive", "band": "hard"},
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": ["brown"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q06", "split": "test", "type": "plain", "query": "노란 후드티에 회색 반바지 입은 아이", "items": [
+      {"category": ["upper_body"], "item_type": ["hoodie"], "colors": ["yellow"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["shorts"], "colors": ["gray"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q07", "split": "test", "type": "plain", "query": "검은 가죽 재킷을 입은 남자", "items": [
+      {"category": ["outerwear"], "item_type": ["jacket"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q08", "split": "test", "type": "plain", "query": "초록색 카고 팬츠에 흰 운동화", "items": [
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["green"], "polarity": "positive", "band": "hard"},
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": ["white"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q09", "split": "test", "type": "plain", "query": "분홍색 크롭톱과 하늘색 와이드 팬츠", "items": [
+      {"category": ["upper_body"], "item_type": ["t_shirt", "shirt"], "colors": ["pink"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["blue"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q10", "split": "test", "type": "plain", "query": "보라색 맨투맨을 입은 학생", "items": [
+      {"category": ["upper_body"], "item_type": ["sweater", "t_shirt"], "colors": ["purple"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q11", "split": "test", "type": "plain", "query": "주황색 바람막이를 입은 사람", "items": [
+      {"category": ["outerwear"], "item_type": ["jacket", "anorak"], "colors": ["orange"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q12", "split": "test", "type": "plain", "query": "흰 반팔티에 검정 슬랙스", "items": [
+      {"category": ["upper_body"], "item_type": ["t_shirt"], "colors": ["white"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q13", "split": "test", "type": "plain", "query": "회색 니트 스웨터와 청바지", "items": [
+      {"category": ["upper_body"], "item_type": ["sweater"], "colors": ["gray"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["jeans"], "colors": [], "polarity": "positive", "band": "hard"}]},
+    {"id": "q14", "split": "test", "type": "plain", "query": "검은 토트백을 든 사람", "items": [
+      {"category": ["bag"], "item_type": ["tote_bag"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q15", "split": "test", "type": "plain", "query": "분명 빨간 숏패딩이었어요", "items": [
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["red"], "polarity": "positive", "band": "hard"}]},
+
+    {"id": "q16", "split": "dev", "type": "hedged", "query": "아마 남색 패딩이었던 것 같은데 검정일 수도 있어요", "items": [
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["navy", "black"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q17", "split": "dev", "type": "hedged", "query": "회색 바지였던 것 같아요", "items": [
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["gray"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q18", "split": "dev", "type": "hedged", "query": "흰 셔츠는 확실하고, 치마는 아마 베이지였던 것 같아요", "items": [
+      {"category": ["upper_body"], "item_type": ["shirt"], "colors": ["white"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["skirt"], "colors": ["beige"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q19", "split": "dev", "type": "hedged", "query": "파란색인지 초록색인지 헷갈리는 점퍼를 입었어요", "items": [
+      {"category": ["outerwear"], "item_type": ["jacket"], "colors": ["blue", "green"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q20", "split": "dev", "type": "hedged", "query": "어두운 계열의 코트였던 듯해요", "items": [
+      {"category": ["outerwear"], "item_type": ["coat"], "colors": ["black", "navy", "gray"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q21", "split": "test", "type": "hedged", "query": "검은 백팩을 멘 것 같아요", "items": [
+      {"category": ["bag"], "item_type": ["backpack"], "colors": ["black"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q22", "split": "test", "type": "hedged", "query": "모자는 아마 흰색이었을 거예요", "items": [
+      {"category": ["hat"], "item_type": ["hat"], "colors": ["white"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q23", "split": "test", "type": "hedged", "query": "빨간 후드티였던 것 같은데 주황색일 수도 있어요", "items": [
+      {"category": ["upper_body"], "item_type": ["hoodie"], "colors": ["red", "orange"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q24", "split": "test", "type": "hedged", "query": "청바지였던 것 같고 신발은 분명 흰색이었어요", "items": [
+      {"category": ["lower_body"], "item_type": ["jeans"], "colors": [], "polarity": "positive", "band": "soft"},
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": ["white"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q25", "split": "test", "type": "hedged", "query": "갈색 코트인지 베이지 코트인지 확실하지 않아요", "items": [
+      {"category": ["outerwear"], "item_type": ["coat"], "colors": ["brown", "beige"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q26", "split": "test", "type": "hedged", "query": "상의는 대충 회색 계열 맨투맨이었고, 바지는 검은색이었어요", "items": [
+      {"category": ["upper_body"], "item_type": ["sweater", "t_shirt"], "colors": ["gray"], "polarity": "positive", "band": "soft"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q27", "split": "test", "type": "hedged", "query": "하늘색 셔츠를 입은 듯한데 확실하진 않아요", "items": [
+      {"category": ["upper_body"], "item_type": ["shirt"], "colors": ["blue"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q28", "split": "test", "type": "hedged", "query": "아마 크로스백을 멨던 것 같아요", "items": [
+      {"category": ["bag"], "item_type": ["cross_body_bag"], "colors": [], "polarity": "positive", "band": "soft"}]},
+    {"id": "q29", "split": "test", "type": "hedged", "query": "초록색 치마였던 것 같아요, 상의는 흰색이었고요", "items": [
+      {"category": ["lower_body"], "item_type": ["skirt"], "colors": ["green"], "polarity": "positive", "band": "soft"},
+      {"category": ["upper_body"], "item_type": [""], "colors": ["white"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q30", "split": "test", "type": "hedged", "query": "베이지나 갈색 계열의 트렌치코트였던 것 같습니다", "items": [
+      {"category": ["outerwear"], "item_type": ["coat"], "colors": ["beige", "brown"], "polarity": "positive", "band": "soft"}]},
+
+    {"id": "q31", "split": "dev", "type": "negation", "query": "모자는 안 썼고 검은 패딩을 입었어요", "items": [
+      {"category": ["hat"], "item_type": ["hat"], "colors": [], "polarity": "negative", "band": "hard"},
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q32", "split": "dev", "type": "negation", "query": "가방은 기억이 안 나는데 파란 청바지를 입었어요", "items": [
+      {"category": ["bag"], "item_type": ["bag"], "colors": [], "polarity": "unknown", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["jeans"], "colors": ["blue"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q33", "split": "dev", "type": "negation", "query": "백팩 없이 흰 티셔츠만 입은 사람", "items": [
+      {"category": ["bag"], "item_type": ["backpack"], "colors": [], "polarity": "negative", "band": "hard"},
+      {"category": ["upper_body"], "item_type": ["t_shirt"], "colors": ["white"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q34", "split": "dev", "type": "negation", "query": "신발은 못 봤고 회색 후드티를 입었어요", "items": [
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": [], "polarity": "unknown", "band": "hard"},
+      {"category": ["upper_body"], "item_type": ["hoodie"], "colors": ["gray"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q35", "split": "dev", "type": "negation", "query": "검은 코트를 입었지만 모자는 쓰지 않았어요", "items": [
+      {"category": ["outerwear"], "item_type": ["coat"], "colors": ["black"], "polarity": "positive", "band": "hard"},
+      {"category": ["hat"], "item_type": ["hat"], "colors": [], "polarity": "negative", "band": "hard"}]},
+    {"id": "q36", "split": "test", "type": "negation", "query": "빨간 모자 말고 검은 모자를 쓴 사람", "items": [
+      {"category": ["hat"], "item_type": ["hat"], "colors": ["red"], "polarity": "negative", "band": "hard"},
+      {"category": ["hat"], "item_type": ["hat"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q37", "split": "test", "type": "negation", "query": "가방은 없었고 남색 정장 재킷을 입었어요", "items": [
+      {"category": ["bag"], "item_type": ["bag"], "colors": [], "polarity": "negative", "band": "hard"},
+      {"category": ["outerwear"], "item_type": ["jacket"], "colors": ["navy"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q38", "split": "test", "type": "negation", "query": "치마가 아니라 검은 바지를 입었어요", "items": [
+      {"category": ["lower_body"], "item_type": ["skirt"], "colors": [], "polarity": "negative", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q39", "split": "test", "type": "negation", "query": "모자는 쓰지 않았고 가방도 메지 않았어요, 파란 점퍼를 입었어요", "items": [
+      {"category": ["hat"], "item_type": ["hat"], "colors": [], "polarity": "negative", "band": "hard"},
+      {"category": ["bag"], "item_type": ["bag"], "colors": [], "polarity": "negative", "band": "hard"},
+      {"category": ["outerwear"], "item_type": ["jacket"], "colors": ["blue"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q40", "split": "test", "type": "negation", "query": "하의는 기억이 잘 안 나요. 상의는 흰 셔츠였어요", "items": [
+      {"category": ["lower_body"], "item_type": [""], "colors": [], "polarity": "unknown", "band": "hard"},
+      {"category": ["upper_body"], "item_type": ["shirt"], "colors": ["white"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q41", "split": "test", "type": "negation", "query": "검은 패딩이었는데 신발은 확인 못 했어요", "items": [
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["black"], "polarity": "positive", "band": "hard"},
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": [], "polarity": "unknown", "band": "hard"}]},
+    {"id": "q42", "split": "test", "type": "negation", "query": "흰 운동화를 신었고 모자는 안 쓴 것 같아요", "items": [
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": ["white"], "polarity": "positive", "band": "hard"},
+      {"category": ["hat"], "item_type": ["hat"], "colors": [], "polarity": "negative", "band": "soft"}]},
+    {"id": "q43", "split": "test", "type": "negation", "query": "아마 가방은 없었던 것 같고 회색 코트를 입었어요", "items": [
+      {"category": ["bag"], "item_type": ["bag"], "colors": [], "polarity": "negative", "band": "soft"},
+      {"category": ["outerwear"], "item_type": ["coat"], "colors": ["gray"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q44", "split": "test", "type": "negation", "query": "청바지는 아니고 검은 슬랙스였어요", "items": [
+      {"category": ["lower_body"], "item_type": ["jeans"], "colors": [], "polarity": "negative", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q45", "split": "test", "type": "negation", "query": "후드티 안 입었고 노란 셔츠를 입었어요", "items": [
+      {"category": ["upper_body"], "item_type": ["hoodie"], "colors": [], "polarity": "negative", "band": "hard"},
+      {"category": ["upper_body"], "item_type": ["shirt"], "colors": ["yellow"], "polarity": "positive", "band": "hard"}]},
+
+    {"id": "q46", "split": "dev", "type": "complex", "query": "검은 롱패딩 안에 흰 셔츠를 입고 회색 슬랙스를 입은 사람", "items": [
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["black"], "polarity": "positive", "band": "hard"},
+      {"category": ["upper_body"], "item_type": ["shirt"], "colors": ["white"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["gray"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q47", "split": "test", "type": "complex", "query": "남색 코트 안에 아마 회색 니트를 입었던 것 같고, 검은 백팩을 멨어요", "items": [
+      {"category": ["outerwear"], "item_type": ["coat"], "colors": ["navy"], "polarity": "positive", "band": "hard"},
+      {"category": ["upper_body"], "item_type": ["sweater"], "colors": ["gray"], "polarity": "positive", "band": "soft"},
+      {"category": ["bag"], "item_type": ["backpack"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q48", "split": "dev", "type": "complex", "query": "빨간 크로셰 가방을 들고 하이웨이스트 청바지를 입은 여자, 모자는 안 썼어요", "items": [
+      {"category": ["bag"], "item_type": ["bag", "tote_bag"], "colors": ["red"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["jeans"], "colors": [], "polarity": "positive", "band": "hard"},
+      {"category": ["hat"], "item_type": ["hat"], "colors": [], "polarity": "negative", "band": "hard"}]},
+    {"id": "q49", "split": "dev", "type": "complex", "query": "흰 트레이닝 바지에 검은 바람막이, 신발은 기억 안 나요", "items": [
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["white"], "polarity": "positive", "band": "hard"},
+      {"category": ["outerwear"], "item_type": ["jacket", "anorak"], "colors": ["black"], "polarity": "positive", "band": "hard"},
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": [], "polarity": "unknown", "band": "hard"}]},
+    {"id": "q50", "split": "dev", "type": "complex", "query": "아마 갈색 가디건이었고 안에는 흰 반팔티를 입었던 것 같아요", "items": [
+      {"category": ["upper_body", "outerwear"], "item_type": ["sweater", "jacket"], "colors": ["brown"], "polarity": "positive", "band": "soft"},
+      {"category": ["upper_body"], "item_type": ["t_shirt"], "colors": ["white"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q51", "split": "dev", "type": "complex", "query": "베이지 오버핏 아우터에 검정 와이드 팬츠, 흰색 볼캡", "items": [
+      {"category": ["outerwear"], "item_type": ["", "jacket", "coat"], "colors": ["beige"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["black"], "polarity": "positive", "band": "hard"},
+      {"category": ["hat"], "item_type": ["hat"], "colors": ["white"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q52", "split": "test", "type": "complex", "query": "회색 후드 집업에 파란 데님 쇼츠를 입고 검은 슬링백을 멘 남자", "items": [
+      {"category": ["upper_body", "outerwear"], "item_type": ["hoodie", "jacket"], "colors": ["gray"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["shorts", "jeans"], "colors": ["blue"], "polarity": "positive", "band": "hard"},
+      {"category": ["bag"], "item_type": ["cross_body_bag", "bag"], "colors": ["black"], "polarity": "positive", "band": "hard"}]},
+    {"id": "q53", "split": "test", "type": "complex", "query": "검은색 아니면 남색 패딩에 회색 바지, 가방은 없었어요", "items": [
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["black", "navy"], "polarity": "positive", "band": "soft"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["gray"], "polarity": "positive", "band": "hard"},
+      {"category": ["bag"], "item_type": ["bag"], "colors": [], "polarity": "negative", "band": "hard"}]},
+    {"id": "q54", "split": "test", "type": "complex", "query": "주황색 경량패딩 안에 흰 터틀넥을 입은 사람이었던 것 같아요", "items": [
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["orange"], "polarity": "positive", "band": "soft"},
+      {"category": ["upper_body"], "item_type": ["sweater"], "colors": ["white"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q55", "split": "test", "type": "complex", "query": "분명 빨간 크로스백이었고, 상의는 파란색인지 남색인지 헷갈려요", "items": [
+      {"category": ["bag"], "item_type": ["cross_body_bag"], "colors": ["red"], "polarity": "positive", "band": "hard"},
+      {"category": ["upper_body"], "item_type": [""], "colors": ["blue", "navy"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q56", "split": "test", "type": "complex", "query": "핑크 플리츠 스커트에 흰 블라우스, 모자는 못 봤어요", "items": [
+      {"category": ["lower_body"], "item_type": ["skirt"], "colors": ["pink"], "polarity": "positive", "band": "hard"},
+      {"category": ["upper_body"], "item_type": ["shirt"], "colors": ["white"], "polarity": "positive", "band": "hard"},
+      {"category": ["hat"], "item_type": ["hat"], "colors": [], "polarity": "unknown", "band": "hard"}]},
+    {"id": "q57", "split": "test", "type": "complex", "query": "검은 무스탕을 입었는데 바지는 청바지가 아니었어요", "items": [
+      {"category": ["outerwear"], "item_type": ["coat", "jacket"], "colors": ["black"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["jeans"], "colors": [], "polarity": "negative", "band": "hard"}]},
+    {"id": "q58", "split": "test", "type": "complex", "query": "노란색 나시에 하늘색 미니 스커트, 아마 흰 운동화를 신은 것 같아요", "items": [
+      {"category": ["upper_body"], "item_type": ["t_shirt", ""], "colors": ["yellow"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["skirt"], "colors": ["blue"], "polarity": "positive", "band": "hard"},
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": ["white"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q59", "split": "test", "type": "complex", "query": "카키색 야상에 검은 카고 팬츠, 신발은 확실하지 않지만 갈색 첼시부츠였어요", "items": [
+      {"category": ["outerwear"], "item_type": ["jacket", "coat"], "colors": ["green"], "polarity": "positive", "band": "hard"},
+      {"category": ["lower_body"], "item_type": ["pants"], "colors": ["black"], "polarity": "positive", "band": "hard"},
+      {"category": ["shoes"], "item_type": ["shoes"], "colors": ["brown"], "polarity": "positive", "band": "soft"}]},
+    {"id": "q60", "split": "test", "type": "complex", "query": "회색 비니를 쓴 것 같고 검은 롱패딩 안에 빨간 후드티가 보였어요", "items": [
+      {"category": ["hat"], "item_type": ["hat"], "colors": ["gray"], "polarity": "positive", "band": "soft"},
+      {"category": ["outerwear"], "item_type": ["padded_coat"], "colors": ["black"], "polarity": "positive", "band": "hard"},
+      {"category": ["upper_body"], "item_type": ["hoodie"], "colors": ["red"], "polarity": "positive", "band": "hard"}]}
+  ]
+}
