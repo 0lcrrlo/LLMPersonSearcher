@@ -1,0 +1,131 @@
+"""Build a local, offline HTML sheet for labeling clothing ground truth.
+
+  PYTHONPATH=src python scripts/make_labeling_sheet.py --database artifacts/eval.db --count 150
+
+Open the printed HTML file in a browser (nothing is uploaded anywhere), pick
+the attributes for each crop, and press "Export JSON".  Save the file as
+eval/attribute_labels.json; scripts/evaluate_attributes.py scores extractors
+against it.  Progress is kept in the browser's localStorage between sessions.
+Labels are keyed by crop_path so they survive re-ingestion into another DB.
+"""
+
+import argparse
+import html
+import json
+import os
+import random
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from urllib.parse import quote
+
+from person_searcher.domain.vocabulary import COLORS
+
+UPPER = ["", "t_shirt", "shirt", "hoodie", "sweater", "dress", "jacket", "coat", "padded_coat", "anorak"]
+LOWER = ["", "pants", "jeans", "leggings", "shorts", "skirt"]
+BAG = ["none", "backpack", "cross_body_bag", "tote_bag", "bag"]
+COLOR_OPTIONS = ["", *COLORS]
+
+
+def select(name: str, options, label: str) -> str:
+    rendered = "".join(f'<option value="{o}">{o or "—"}</option>' for o in options)
+    return f'<label>{label}<select data-field="{name}">{rendered}</select></label>'
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--database", type=Path, default=Path("artifacts/eval.db"))
+    parser.add_argument("--count", type=int, default=150)
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--output", type=Path, default=Path("artifacts/labeling/index.html"))
+    args = parser.parse_args()
+
+    with closing(sqlite3.connect(args.database)) as connection:
+        rows = connection.execute(
+            "SELECT id, crop_path, event_class, video_id, frame_number FROM person_detection "
+            "WHERE category = 'person' ORDER BY id"
+        ).fetchall()
+    rng = random.Random(args.seed)
+    chosen = sorted(rng.sample(rows, min(args.count, len(rows))))
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    cards = []
+    for detection_id, crop_path, event_class, video_id, frame in chosen:
+        relative = os.path.relpath(Path(crop_path).resolve(), args.output.parent.resolve())
+        src = quote(relative.replace(os.sep, "/"))
+        key = Path(crop_path).as_posix()
+        cards.append(
+            f'<div class="card" data-key="{html.escape(key)}" data-id="{detection_id}">'
+            f'<img src="{src}" loading="lazy" alt="crop {detection_id}">'
+            f'<div class="form"><b>#{detection_id}</b> <small>{html.escape(event_class)} / {video_id} / {frame}</small>'
+            + select("upper_color", COLOR_OPTIONS, "상의(가장 바깥) 색")
+            + select("upper_type", UPPER, "상의 종류")
+            + select("lower_color", COLOR_OPTIONS, "하의 색")
+            + select("lower_type", LOWER, "하의 종류")
+            + select("bag", BAG, "가방")
+            + select("bag_color", COLOR_OPTIONS, "가방 색")
+            + '<label class="skip"><input type="checkbox" data-field="unusable"> 판단 불가(가림·흐림)</label>'
+            + "</div></div>"
+        )
+
+    page = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<title>Attribute Labeling</title>
+<style>
+ body{{font-family:system-ui,sans-serif;margin:16px;background:#f6f6f4;color:#222}}
+ header{{position:sticky;top:0;background:#f6f6f4;padding:8px 0;z-index:2;border-bottom:1px solid #ddd}}
+ .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px;margin-top:12px}}
+ .card{{display:flex;gap:10px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px}}
+ .card.done{{border-color:#4a8;box-shadow:0 0 0 2px #4a83 inset}}
+ img{{height:260px;width:auto;max-width:150px;object-fit:contain;background:#eee}}
+ .form{{display:flex;flex-direction:column;gap:4px;font-size:13px;flex:1}}
+ label{{display:flex;justify-content:space-between;gap:6px}} select{{width:130px}}
+ button{{padding:6px 12px;margin-right:6px}}
+</style></head><body>
+<header><b>의류 정답 라벨링</b> — {len(chosen)} crops · <span id="progress"></span>
+ <button id="export">Export JSON</button> <button id="reset">초기화</button>
+ <div><small>기준: 상의는 가장 바깥 옷(코트·패딩 포함), 하의는 다리를 덮는 옷(원피스 치마부분=skirt), 애매하면 비워 두세요.</small></div>
+</header>
+<div class="grid">{''.join(cards)}</div>
+<script>
+const KEY = "attribute-labels-v1";
+let store = {{}};
+try {{ store = JSON.parse(localStorage.getItem(KEY) || "{{}}"); }} catch (e) {{ store = {{}}; }}
+const cards = [...document.querySelectorAll(".card")];
+function save() {{ try {{ localStorage.setItem(KEY, JSON.stringify(store)); }} catch (e) {{}} progress(); }}
+function progress() {{
+  let done = 0;
+  cards.forEach(c => {{ const v = store[c.dataset.key]; const ok = v && (v.unusable || v.upper_color || v.lower_color);
+    c.classList.toggle("done", !!ok); if (ok) done++; }});
+  document.getElementById("progress").textContent = done + " / " + cards.length + " 완료";
+}}
+cards.forEach(card => {{
+  const key = card.dataset.key; const saved = store[key] || {{}};
+  card.querySelectorAll("[data-field]").forEach(el => {{
+    const f = el.dataset.field;
+    if (el.type === "checkbox") el.checked = !!saved[f]; else if (saved[f] !== undefined) el.value = saved[f];
+    el.addEventListener("change", () => {{
+      store[key] = store[key] || {{detection_id: Number(card.dataset.id)}};
+      store[key][f] = el.type === "checkbox" ? el.checked : el.value; save();
+    }});
+  }});
+}});
+document.getElementById("export").onclick = () => {{
+  const blob = new Blob([JSON.stringify({{labels: store}}, null, 2)], {{type: "application/json"}});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "attribute_labels.json"; a.click();
+}};
+document.getElementById("reset").onclick = () => {{ if (confirm("모든 라벨을 지울까요?")) {{ store = {{}}; save(); location.reload(); }} }};
+progress();
+</script></body></html>"""
+    args.output.write_text(page, encoding="utf-8")
+    manifest = args.output.with_name("manifest.json")
+    manifest.write_text(
+        json.dumps([{"detection_id": r[0], "crop_path": Path(r[1]).as_posix()} for r in chosen],
+                   ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(f"Open in a browser: {args.output.resolve()}")
+    print(f"{len(chosen)} crops; manifest: {manifest}")
+
+
+if __name__ == "__main__":
+    main()
