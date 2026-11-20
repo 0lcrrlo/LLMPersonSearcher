@@ -149,6 +149,13 @@ the existing Ollama extra and download a vision-capable model in Ollama yourself
 ollama pull your-installed-vision-model
 ```
 
+The extractor connects only to `http://127.0.0.1:11434`, ignores proxy
+environment settings, and verifies the model is installed on that local Ollama
+server before sending a crop. Ollama cloud model names (ending in `:cloud`) are
+rejected so CCTV images are not routed to a hosted model. Existing initialized
+databases receive the new attribute tables additively; a missing or mistyped
+database path fails instead of creating a blank database.
+
 Then run a small batch first:
 
 ```powershell

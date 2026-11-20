@@ -24,6 +24,8 @@ class DetectionRepository:
     ) -> List[Dict[str, object]]:
         if limit is not None and limit <= 0:
             raise ValueError("limit must be greater than zero.")
+        if not self.database_path.is_file():
+            raise FileNotFoundError(f"Database does not exist: {self.database_path}")
 
         clauses = []
         parameters: List[object] = []
@@ -82,7 +84,11 @@ class DetectionRepository:
 
         if limit is not None and limit <= 0:
             raise ValueError("limit must be greater than zero.")
+        if not self.database_path.is_file():
+            raise FileNotFoundError(f"Database does not exist: {self.database_path}")
         normalized = normalize_condition(condition)
+        from person_searcher.storage.sqlite import SQLiteStore
+        SQLiteStore(self.database_path).ensure_attribute_schema()
         items = [
             ("clothing", item) for item in normalized.clothing
         ] + [

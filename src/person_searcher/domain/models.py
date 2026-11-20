@@ -1,6 +1,6 @@
 from typing import List, Literal, Optional
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ItemCondition(BaseModel):
@@ -50,6 +50,34 @@ class ExtractedItem(BaseModel):
     item_type: str = ""
     confidence: float = Field(ge=0.0, le=1.0)
 
+    @field_validator("category")
+    @classmethod
+    def normalize_category(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("category must not be empty")
+        return value
+
+    @field_validator("item_type")
+    @classmethod
+    def normalize_item_type(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("colors")
+    @classmethod
+    def normalize_colors(cls, values: List[str]) -> List[str]:
+        normalized = [value.strip() for value in values]
+        if any(not value for value in normalized):
+            raise ValueError("colors must not contain empty values")
+        return normalized
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def reject_non_numeric_confidence(cls, value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("confidence must be a number between 0 and 1")
+        return value
+
 
 class VisualAttributeExtraction(BaseModel):
     """Structured output from an image attribute extractor."""
@@ -62,6 +90,13 @@ class VisualAttributeExtraction(BaseModel):
     gender_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     age_group: Optional[Literal["child", "teen", "adult", "older_adult"]] = None
     age_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+
+    @field_validator("gender_confidence", "age_confidence", mode="before")
+    @classmethod
+    def reject_non_numeric_demographic_confidence(cls, value):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            raise ValueError("confidence must be a number between 0 and 1")
+        return value
 
     @model_validator(mode="after")
     def validate_demographic_confidences(self) -> "VisualAttributeExtraction":

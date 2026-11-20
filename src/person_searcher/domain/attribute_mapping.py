@@ -43,7 +43,16 @@ def condition_to_attributes(
                         source=source,
                     )
                 )
-    return attributes
+    deduplicated = {}
+    for attribute in attributes:
+        key = (
+            attribute.detection_id, attribute.attribute_group, attribute.category,
+            attribute.color, attribute.item_type, attribute.source,
+        )
+        previous = deduplicated.get(key)
+        if previous is None or (attribute.confidence or 0) > (previous.confidence or 0):
+            deduplicated[key] = attribute
+    return list(deduplicated.values())
 
 
 def extraction_to_attributes(
@@ -75,7 +84,16 @@ def extraction_to_attributes(
                     source=source,
                 )
             )
-    return attributes
+    deduplicated = {}
+    for attribute in attributes:
+        key = (
+            attribute.detection_id, attribute.attribute_group, attribute.category,
+            attribute.color, attribute.item_type, attribute.source,
+        )
+        previous = deduplicated.get(key)
+        if previous is None or (attribute.confidence or 0) > (previous.confidence or 0):
+            deduplicated[key] = attribute
+    return list(deduplicated.values())
 
 
 def extraction_to_demographic(

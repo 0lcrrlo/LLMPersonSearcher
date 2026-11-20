@@ -98,6 +98,20 @@ class SQLiteStore:
                 """
             )
 
+    def ensure_attribute_schema(self) -> None:
+        """Add attribute tables to an existing LLMPersonSearcher database only."""
+        if not self.database_path.is_file():
+            raise FileNotFoundError(f"Database does not exist: {self.database_path}")
+        with sqlite3.connect(self.database_path) as connection:
+            tables = {
+                row[0] for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+            }
+        if not {"person_detection", "person_attribute"}.issubset(tables):
+            raise ValueError(f"Not an initialized LLMPersonSearcher database: {self.database_path}")
+        self.initialize()
+
     def add_detection(self, record: Dict[str, object], crop_path: Path) -> None:
         self.add_detections([(record, crop_path)])
 
@@ -164,6 +178,7 @@ class SQLiteStore:
             )
 
     def has_extraction(self, detection_id: int, source: str) -> bool:
+        self.ensure_attribute_schema()
         with sqlite3.connect(self.database_path) as connection:
             row = connection.execute(
                 "SELECT 1 FROM person_attribute_extraction WHERE detection_id = ? AND source = ?",
@@ -177,7 +192,9 @@ class SQLiteStore:
         source: str,
         visual_attributes: Iterable[PersonAttribute],
         demographic: PersonDemographicAttribute | None,
-    ) -> None:
+        *,
+        force: bool = False,
+    ) -> bool:
         """Atomically replace one source's predictions and mark the run complete."""
 
         attributes = list(visual_attributes)
@@ -189,8 +206,15 @@ class SQLiteStore:
         ):
             raise ValueError("demographic attribute must match detection_id and source")
 
-        with sqlite3.connect(self.database_path) as connection:
-            connection.execute("BEGIN")
+        self.ensure_attribute_schema()
+        with sqlite3.connect(self.database_path, timeout=30) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            exists = connection.execute(
+                "SELECT 1 FROM person_attribute_extraction WHERE detection_id = ? AND source = ?",
+                (detection_id, source),
+            ).fetchone()
+            if exists and not force:
+                return False
             connection.execute(
                 "DELETE FROM person_attribute WHERE detection_id = ? AND source = ?",
                 (detection_id, source),
@@ -248,3 +272,4 @@ class SQLiteStore:
                 """,
                 (detection_id, source),
             )
+        return True

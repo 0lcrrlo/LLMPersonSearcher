@@ -3,6 +3,7 @@ import sqlite3
 from types import SimpleNamespace
 
 import pytest
+from PIL import Image
 
 from person_searcher.domain.attribute_mapping import (
     extraction_to_attributes,
@@ -57,7 +58,7 @@ def test_ollama_extractor_attaches_crop_and_parses_structured_predictions(tmp_pa
     from person_searcher.vision.attributes import OllamaVisionAttributeExtractor
 
     crop = tmp_path / "person.jpg"
-    crop.write_bytes(b"test image bytes")
+    Image.new("RGB", (8, 8), "blue").save(crop)
     content = json.dumps(
         {
             "clothing": [
@@ -77,6 +78,9 @@ def test_ollama_extractor_attaches_crop_and_parses_structured_predictions(tmp_pa
     )
 
     class FakeVisionClient:
+        def list(self):
+            return SimpleNamespace(models=[SimpleNamespace(model="vision-test")])
+
         def chat(self, **kwargs):
             self.request = kwargs
             return SimpleNamespace(message=SimpleNamespace(content=content))
@@ -102,9 +106,12 @@ def test_ollama_extractor_rejects_malformed_json_without_prediction(tmp_path):
     from person_searcher.vision.attributes import OllamaVisionAttributeExtractor
 
     crop = tmp_path / "person.jpg"
-    crop.write_bytes(b"test image bytes")
+    Image.new("RGB", (8, 8), "blue").save(crop)
 
     class FakeVisionClient:
+        def list(self):
+            return SimpleNamespace(models=[SimpleNamespace(model="vision-test")])
+
         def chat(self, **kwargs):
             return SimpleNamespace(message=SimpleNamespace(content='{"clothing": ['))
 
@@ -118,9 +125,12 @@ def test_ollama_extractor_accepts_unknown_when_no_attribute_is_clear(tmp_path):
     from person_searcher.vision.attributes import OllamaVisionAttributeExtractor
 
     crop = tmp_path / "person.jpg"
-    crop.write_bytes(b"test image bytes")
+    Image.new("RGB", (8, 8), "blue").save(crop)
 
     class FakeVisionClient:
+        def list(self):
+            return SimpleNamespace(models=[SimpleNamespace(model="vision-test")])
+
         def chat(self, **kwargs):
             return SimpleNamespace(message=SimpleNamespace(content="{}"))
 
@@ -132,6 +142,122 @@ def test_ollama_extractor_accepts_unknown_when_no_attribute_is_clear(tmp_path):
     assert result.accessories == []
     assert result.apparent_gender is None
     assert result.age_group is None
+
+
+def test_ollama_extractor_rejects_cloud_and_uninstalled_models_before_chat(tmp_path):
+    from person_searcher.vision.attributes import OllamaVisionAttributeExtractor
+
+    with pytest.raises(ValueError, match="cloud Ollama models"):
+        OllamaVisionAttributeExtractor("vision:cloud", client=object())
+    crop = tmp_path / "valid.png"
+    Image.new("RGB", (4, 4)).save(crop)
+
+    class Client:
+        called = False
+
+        def list(self):
+            return {"models": [{"model": "some-other-model"}]}
+
+        def chat(self, **kwargs):
+            self.called = True
+
+    client = Client()
+    with pytest.raises(RuntimeError, match="not installed locally"):
+        OllamaVisionAttributeExtractor("vision-test", client=client).extract(crop)
+    assert not client.called
+
+
+def test_ollama_extractor_rejects_corrupt_image_before_client_call(tmp_path):
+    from person_searcher.vision.attributes import OllamaVisionAttributeExtractor
+
+    crop = tmp_path / "broken.png"
+    crop.write_bytes(b"not an image")
+
+    class Client:
+        def list(self):
+            return SimpleNamespace(models=[SimpleNamespace(model="vision-test")])
+
+        def chat(self, **kwargs):
+            pytest.fail("corrupt image must not be sent")
+
+    with pytest.raises(ValueError, match="not a valid image"):
+        OllamaVisionAttributeExtractor("vision-test", client=Client()).extract(crop)
+
+
+@pytest.mark.parametrize("payload", [
+    '{"clothing":[{"category":"upper_body","confidence":true}]}',
+    '{"clothing":[{"category":"   ","confidence":0.8}]}',
+])
+def test_extraction_rejects_boolean_confidence_and_blank_category(payload):
+    with pytest.raises(Exception):
+        VisualAttributeExtraction.model_validate_json(payload)
+
+
+def test_mapping_deduplicates_normalized_rows_and_keeps_highest_confidence():
+    extraction = VisualAttributeExtraction(clothing=[
+        ExtractedItem(category="upper_body", colors=["blue", "blue"], confidence=0.6),
+        ExtractedItem(category="upper_body", colors=["blue"], confidence=0.9),
+    ])
+    attributes = extraction_to_attributes(3, extraction, "ollama-vision:model")
+    assert len(attributes) == 1
+    assert attributes[0].confidence == 0.9
+
+
+def test_existing_database_is_migrated_and_missing_path_is_not_created(tmp_path):
+    database, store = _seed_extraction_database(tmp_path)
+    with sqlite3.connect(database) as connection:
+        connection.execute("DROP TABLE person_demographic_attribute")
+        connection.execute("DROP TABLE person_attribute_extraction")
+    store.ensure_attribute_schema()
+    assert store.has_extraction(1, "ollama-vision:model") is False
+    missing = tmp_path / "typo.db"
+    with pytest.raises(FileNotFoundError):
+        SQLiteStore(missing).ensure_attribute_schema()
+    assert not missing.exists()
+
+
+def test_service_rejects_extractor_model_mismatch_without_writes(tmp_path):
+    from person_searcher.attribute_extraction import AttributeExtractionService
+
+    database, _ = _seed_extraction_database(tmp_path)
+
+    class Extractor:
+        model = "model-a"
+
+        def extract(self, path):
+            pytest.fail("mismatch must be rejected before extraction")
+
+    with pytest.raises(ValueError, match="match the model configured"):
+        AttributeExtractionService(database, Extractor()).run(model="model-b")
+
+
+def test_concurrent_non_force_save_preserves_first_completed_result(tmp_path):
+    from person_searcher.attribute_extraction import AttributeExtractionService
+
+    database, store = _seed_extraction_database(tmp_path)
+    source = "ollama-vision:model-a"
+    winner = PersonAttribute(
+        detection_id=1, attribute_group="clothing", category="upper_body",
+        color="blue", confidence=0.9, source=source,
+    )
+
+    class RacingExtractor:
+        model = "model-a"
+        raced = False
+
+        def extract(self, path):
+            if not self.raced:
+                self.raced = True
+                assert store.save_extraction(1, source, [winner], None)
+            return VisualAttributeExtraction()
+
+    report = AttributeExtractionService(database, RacingExtractor()).run(model="model-a", limit=1)
+    assert report["processed_count"] == 0
+    assert report["skipped_count"] == 1
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT color FROM person_attribute WHERE detection_id = 1 AND source = ?", (source,)
+        ).fetchone() == ("blue",)
 
 
 def test_attribute_migration_preserves_existing_detection_and_manual_rows(tmp_path):
@@ -288,6 +414,7 @@ def test_extraction_save_is_atomic_idempotent_and_source_scoped(tmp_path):
         "ollama-vision:model-a",
         [replacement],
         None,
+        force=True,
     )
 
     with sqlite3.connect(database) as connection:

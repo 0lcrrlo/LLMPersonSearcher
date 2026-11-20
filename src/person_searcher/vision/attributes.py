@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from PIL import Image
+
 from pydantic import ValidationError
 
 from person_searcher.domain.models import VisualAttributeExtraction
@@ -28,6 +30,9 @@ class OllamaVisionAttributeExtractor:
         if not model or not model.strip():
             raise ValueError("model name must not be empty")
         self.model = model.strip()
+        if self.model.lower().endswith(":cloud"):
+            raise ValueError("cloud Ollama models are not allowed; use a locally installed model")
+        self._local_model_verified = False
         if client is None:
             try:
                 import ollama
@@ -36,7 +41,9 @@ class OllamaVisionAttributeExtractor:
                     "Ollama attribute extraction requires the optional 'ollama' package. "
                     "Install it with `python -m pip install -e \".[ollama]\"`."
                 ) from exc
-            client = ollama
+            client = ollama.Client(
+                host="http://127.0.0.1:11434", trust_env=False
+            )
         self.client = client
 
     def extract(self, image_path: Path) -> VisualAttributeExtraction:
@@ -45,6 +52,28 @@ class OllamaVisionAttributeExtractor:
         image_path = Path(image_path)
         if not image_path.is_file():
             raise ValueError(f"Person crop does not exist or is not a file: {image_path}")
+
+        try:
+            with Image.open(image_path) as image:
+                image.verify()
+        except Exception as exc:
+            raise ValueError(f"Person crop is not a valid image: {image_path}") from exc
+
+        if not self._local_model_verified:
+            try:
+                response = self.client.list()
+                models = response.get("models", []) if isinstance(response, dict) else getattr(response, "models", [])
+                available = {
+                    (entry.get("model") if isinstance(entry, dict) else getattr(entry, "model", None))
+                    for entry in models
+                }
+            except Exception as exc:
+                raise RuntimeError(f"Could not verify locally installed Ollama models: {exc}") from exc
+            if self.model not in available:
+                raise RuntimeError(
+                    f"Ollama model '{self.model}' is not installed locally. Pull it locally before extraction."
+                )
+            self._local_model_verified = True
 
         try:
             response = self.client.chat(
