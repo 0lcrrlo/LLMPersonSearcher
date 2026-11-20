@@ -14,11 +14,20 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="0 means all records")
     parser.add_argument("--batch-size", type=int, default=500)
     parser.add_argument("--event-class", help="Only ingest one event class")
+    parser.add_argument("--frame-stride", type=int, default=1, help="Use every N-th annotated frame")
+    parser.add_argument("--max-per-video", type=int, default=0, help="0 means unlimited")
+    parser.add_argument("--max-per-person", type=int, default=0, help="Per global_id; 0 means unlimited")
     args = parser.parse_args()
     if args.limit < 0 or args.batch_size <= 0:
         parser.error("--limit must be >= 0 and --batch-size must be > 0")
 
-    reader = AnnotationReader(args.annotations, args.images)
+    reader = AnnotationReader(
+        args.annotations,
+        args.images,
+        frame_stride=args.frame_stride,
+        max_per_video=args.max_per_video,
+        max_per_person=args.max_per_person,
+    )
     writer = CropWriter(args.crops)
     store = SQLiteStore(args.database)
     args.database.parent.mkdir(parents=True, exist_ok=True)
