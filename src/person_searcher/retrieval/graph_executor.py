@@ -64,7 +64,15 @@ class ExecutorConfig:
     perception_threshold: float = 0.7
     clip_weight: float = 0.2  # fixed a priori; other values are sensitivity analysis only
     clip_mode: str = "modifiers"  # modifiers | blend | tiebreak (needs an embedder)
-    attribute_source: Optional[str] = None  # e.g. "vlm:qwen2.5vl:3b"; None = all rows
+    # e.g. "vlm:qwen2.5vl:7b" or ("vlm:qwen2.5vl:7b", "vlm-cues:qwen2.5vl:7b"); None = all rows
+    attribute_source: Optional[object] = None
+
+    def sources(self) -> Optional[Tuple[str, ...]]:
+        if self.attribute_source is None:
+            return None
+        if isinstance(self.attribute_source, str):
+            return (self.attribute_source,)
+        return tuple(self.attribute_source)
     use_speaker: bool = True
     use_knowledge: bool = True
     use_perception: bool = True
@@ -273,9 +281,9 @@ class GraphSearchExecutor:
         categories = CATEGORY_MATCH_GROUP.get(item.category, (item.category,))
         match = ["attribute.detection_id = detection.id"]
         params: List[object] = []
-        if self.config.attribute_source is not None:
-            match.append("attribute.source = ?")
-            params.append(self.config.attribute_source)
+        if self.config.sources() is not None:
+            match.append(f"attribute.source IN ({_marks(self.config.sources())})")
+            params.extend(self.config.sources())
         match.append(f"attribute.category IN ({_marks(categories)})")
         params.extend(categories)
         if region_only:
@@ -334,9 +342,9 @@ class GraphSearchExecutor:
                     f"FROM person_attribute WHERE detection_id IN ({_marks(chunk)})"
                 )
                 params: List[object] = list(chunk)
-                if self.config.attribute_source is not None:
-                    query += " AND source = ?"
-                    params.append(self.config.attribute_source)
+                if self.config.sources() is not None:
+                    query += f" AND source IN ({_marks(self.config.sources())})"
+                    params.extend(self.config.sources())
                 rows = connection.execute(query, params).fetchall()
                 for row in rows:
                     grouped.setdefault(int(row["detection_id"]), []).append(dict(row))
