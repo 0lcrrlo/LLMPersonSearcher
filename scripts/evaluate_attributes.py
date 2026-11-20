@@ -122,10 +122,24 @@ def evaluate(labels: Dict[str, dict], predicted: Dict[str, Dict[str, dict]]) -> 
     }
 
 
+def majority_baseline(labels: Dict[str, dict]) -> Dict[str, Optional[float]]:
+    """Accuracy of always answering the most frequent label (e.g. 'black')."""
+
+    usable = [gold for gold in labels.values() if not gold.get("unusable")]
+    result: Dict[str, Optional[float]] = {}
+    for field in ("upper_color", "upper_type", "lower_color", "lower_type"):
+        values = [gold.get(field, "") for gold in usable if gold.get(field, "")]
+        if values:
+            top = max(set(values), key=values.count)
+            result[field] = round(values.count(top) / len(values), 4)
+            result[f"{field}_majority"] = top
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--database", type=Path, default=Path("artifacts/eval.db"))
-    parser.add_argument("--labels", type=Path, default=Path("eval/attribute_labels.json"))
+    parser.add_argument("--labels", type=Path, default=Path("eval/attribute_labels_final.json"))
     parser.add_argument("--source", action="append", required=True)
     parser.add_argument("--output", type=Path, default=Path("artifacts/attribute_evaluation.json"))
     args = parser.parse_args()
@@ -133,16 +147,19 @@ def main() -> None:
     labels = json.loads(args.labels.read_text(encoding="utf-8"))["labels"]
     labels = {Path(key).as_posix(): value for key, value in labels.items()}
     report = {source: evaluate(labels, predictions(args.database, source)) for source in args.source}
+    report["majority_baseline"] = majority_baseline(labels)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     keys = ["upper_color", "upper_type", "upper_type_lenient", "lower_color", "lower_type",
             "bag_precision", "bag_recall", "crop_exact_match", "confidence_auroc"]
     print(f"{'source':<24}" + "".join(f"{key[:14]:>15}" for key in keys))
-    for source, values in report.items():
+    for source in args.source:
+        values = report[source]
         print(f"{source:<24}" + "".join(f"{str(values[key]):>15}" for key in keys))
-    for source, values in report.items():
-        print(f"{source} accuracy by c_p: {values['confidence_bins']}")
+    print(f"majority baseline: {report['majority_baseline']}")
+    for source in args.source:
+        print(f"{source} accuracy by c_p: {report[source]['confidence_bins']}")
     print(f"Saved {args.output}")
 
 
