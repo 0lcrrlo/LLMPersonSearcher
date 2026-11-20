@@ -104,6 +104,28 @@ def write_gt_attributes(gallery: Path, labels_path: Path, extra_path: Path) -> N
         connection.commit()
 
 
+def calibrate(planner_fields, executor, labels, extra, keys, key_to_id) -> Dict[str, float]:
+    """Extractor accuracy per field on the given labeled crops (calibration fold)."""
+
+    probe = ClarificationPlanner(executor, fields=planner_fields)
+    rows = executor._attributes_for([key_to_id[k] for k in keys if k in key_to_id])
+    reliability = {}
+    for field in planner_fields:
+        hits = []
+        for key in keys:
+            if key not in key_to_id:
+                continue
+            truth = gold_value(field, labels[key], extra.get(key))
+            if truth is None:
+                continue
+            value, _ = probe.candidate_value(field, rows.get(key_to_id[key], []))
+            if value is None:
+                continue
+            hits.append(value == truth)
+        reliability[field.name] = round(sum(hits) / len(hits), 4) if len(hits) >= 5 else 1.0
+    return reliability
+
+
 def stable_rng(*parts) -> random.Random:
     return random.Random(zlib.crc32("|".join(map(str, parts)).encode("utf-8")))
 
@@ -183,10 +205,21 @@ def main() -> None:
                             "variant": variant, "text": text, "graph": graph})
 
     executor = GraphSearchExecutor(gallery, config=ExecutorConfig(attribute_source=tuple(available)))
-    policies = ["none", "random", "perfect", "reliable"]
+    policies = ["none", "random", "perfect", "reliable", "reliable_calibrated"]
+
+    # 2-fold calibration: field accuracy measured on the other half of the crops.
+    with closing(sqlite3.connect(gallery)) as connection:
+        key_to_id = {Path(path).as_posix(): i for i, path in connection.execute("SELECT id, crop_path FROM person_detection")}
+    usable_keys = sorted(k for k, v in labels.items() if not v.get("unusable"))
+    fold_of = {k: zlib.crc32(k.encode("utf-8")) % 2 for k in usable_keys}
+    calibration = {
+        fold: calibrate(fields, executor, labels, extra, [k for k in usable_keys if fold_of[k] != fold], key_to_id)
+        for fold in (0, 1)
+    }
+    print(f"camera reliability per fold: {json.dumps(calibration)}")
     report: Dict[str, object] = {
         "turns": args.turns, "fields": [f.name for f in fields], "sim_reliability": args.sim_reliability,
-        "results": {}, "asked_fields": {},
+        "results": {}, "asked_fields": {}, "camera_reliability_folds": calibration,
     }
     traces = {policy: {turn: ([], []) for turn in range(args.turns + 1)} for policy in policies}
     asked_count = {policy: 0 for policy in policies}
@@ -198,7 +231,10 @@ def main() -> None:
             traces[policy][0][0].append(best_rank(outcome.results, {query["target"]}))
             traces[policy][0][1].append(best_rank(outcome.results, query["identity"]))
             planner = None if policy == "none" else ClarificationPlanner(
-                executor, fields=fields, policy=policy, seed=zlib.crc32(f"{qi}".encode()))
+                executor, fields=fields,
+                policy="reliable" if policy == "reliable_calibrated" else policy,
+                camera_reliability=calibration[fold_of[query["key"]]] if policy == "reliable_calibrated" else None,
+                seed=zlib.crc32(f"{qi}".encode()))
             for turn in range(1, args.turns + 1):
                 choice = planner.choose(graph, outcome) if planner else None
                 if choice is not None:

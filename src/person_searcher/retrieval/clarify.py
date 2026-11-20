@@ -16,6 +16,11 @@ noisy-channel model that accounts for two sources of unreliability:
 
 Policies: ``reliable`` (above), ``perfect`` (r_f = 1 and c_i = 1, i.e. plain
 information gain as in prior interactive retrieval work) and ``random``.
+
+``camera_reliability`` (optional, per field) multiplies c_i by the extractor's
+measured accuracy for that field.  Agreement-based c_p cannot see a model that
+is *consistently* wrong (e.g. upper garment type), so the field accuracy is
+calibrated on labeled crops that are disjoint from the evaluated targets.
 The answer becomes one more uncertainty-weighted edge of the constraint graph.
 """
 
@@ -77,6 +82,7 @@ class ClarificationPlanner:
         unknown_rate: float = 0.15,
         absence_confidence: float = 0.5,
         min_gain: float = 0.02,
+        camera_reliability: Optional[Dict[str, float]] = None,
         seed: int = 0,
     ) -> None:
         if policy not in {"reliable", "perfect", "random"}:
@@ -88,6 +94,7 @@ class ClarificationPlanner:
         self.unknown_rate = unknown_rate
         self.absence_confidence = absence_confidence
         self.min_gain = min_gain
+        self.camera_reliability = camera_reliability or {}
         self.rng = random.Random(seed)
 
     # ------------------------------------------------------------ inspection
@@ -138,6 +145,8 @@ class ClarificationPlanner:
             value, confidence = self.candidate_value(field, rows_by_id.get(detection_id, []))
             if not reliable:
                 confidence = 1.0 if value is not None else 0.0
+            else:
+                confidence *= self.camera_reliability.get(field.name, 1.0)
             values.append((value, confidence))
         r = field.witness_reliability if reliable else 1.0
         k = len(field.domain)

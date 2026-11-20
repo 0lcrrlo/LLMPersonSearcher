@@ -91,3 +91,25 @@ def test_fields_already_in_the_query_are_not_asked(tmp_path):
     asked = planner.asked(QUERY)
     assert {"upper_color", "lower_color"} <= asked
     assert "bag" not in asked
+
+
+def test_calibrated_camera_reliability_steers_away_from_consistently_wrong_fields(tmp_path):
+    db = tmp_path / "g.db"
+    # Garment type splits candidates with high c_p, but the extractor is known
+    # to be wrong on that field most of the time; bags split them reliably.
+    people = {}
+    for i in range(1, 7):
+        rows = [("outerwear", "black", "padded_coat" if i % 2 else "coat", 0.95), ("lower_body", "black", "pants", 0.9)]
+        if i in (1, 4):
+            rows.append(("bag", "black", "backpack", 0.95))
+        people[i] = rows
+    gallery(db, people)
+    executor = GraphSearchExecutor(db)
+    fields = [f for f in DEFAULT_FIELDS if f.name in {"bag", "upper_kind"}]
+    outcome = executor.search(QUERY, limit=10)
+    plain = ClarificationPlanner(executor, fields=fields, policy="reliable").choose(QUERY, outcome)
+    calibrated = ClarificationPlanner(
+        executor, fields=fields, policy="reliable", camera_reliability={"upper_kind": 0.3, "bag": 0.9}
+    ).choose(QUERY, outcome)
+    assert plain.field.name == "upper_kind"
+    assert calibrated.field.name == "bag"
