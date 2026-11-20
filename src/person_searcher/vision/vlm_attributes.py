@@ -1,0 +1,223 @@
+"""Clothing attribute extraction from person crops with a local VLM (Ollama).
+
+Only the attributes the search pipeline consumes are extracted:
+
+* upper  - the outermost upper-body garment (coat/jacket if worn): color, type
+* lower  - what covers the legs: color, type
+* bag    - presence, type, color
+
+The perception certainty ``c_p`` stored in ``person_attribute.confidence`` is
+*not* the model's self-reported confidence.  The crop is sampled k times and
+c_p is the agreement of the majority answer (the same self-consistency idea
+used for the knowledge certainty c_k).  Sampling stops after two identical
+answers.  A row's confidence is the minimum agreement of its fields.
+"""
+
+import io
+import json
+import time
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional, Tuple
+
+from PIL import Image
+from pydantic import BaseModel
+
+from person_searcher.domain.models import PersonAttribute
+from person_searcher.domain.vocabulary import COLORS
+
+ColorOrUnknown = Literal[(*COLORS, "unknown")]  # type: ignore[valid-type]
+UpperType = Literal[
+    "", "t_shirt", "shirt", "hoodie", "sweater", "dress",
+    "jacket", "coat", "padded_coat", "anorak",
+]
+LowerType = Literal["", "pants", "jeans", "leggings", "shorts", "skirt"]
+BagType = Literal["", "backpack", "cross_body_bag", "tote_bag", "bag"]
+
+OUTERWEAR_TYPES = {"jacket", "coat", "padded_coat", "anorak"}
+
+
+class UpperGarment(BaseModel):
+    visible: bool
+    color: ColorOrUnknown
+    item_type: UpperType
+
+
+class LowerGarment(BaseModel):
+    visible: bool
+    color: ColorOrUnknown
+    item_type: LowerType
+
+
+class Bag(BaseModel):
+    present: bool
+    color: ColorOrUnknown
+    item_type: BagType
+
+
+class VLMPersonAttributes(BaseModel):
+    upper: UpperGarment
+    lower: LowerGarment
+    bag: Bag
+
+
+PROMPT = (
+    "This is a cropped image of one person from a subway CCTV camera. "
+    "Describe their clothing using only the JSON schema.\n"
+    "- upper: the OUTERMOST garment on the upper body. If a coat, padded coat or "
+    "jacket is worn, report that, not the shirt underneath. A one-piece dress is 'dress'.\n"
+    "- lower: what covers the legs. The skirt part of a dress counts as 'skirt'.\n"
+    "- bag: any bag the person carries or wears.\n"
+    "- color: the dominant color of that garment itself. Ignore bags, hands, "
+    "held objects and the background when judging clothing color.\n"
+    "- Use color 'unknown' and an empty item_type when the part is hidden or you "
+    "are not sure. Set visible/present to false when it cannot be seen."
+)
+
+
+@dataclass
+class ExtractionDetails:
+    attributes: List[PersonAttribute]
+    samples: List[Dict[str, Any]] = field(default_factory=list)
+    agreement: Dict[str, float] = field(default_factory=dict)
+    llm_calls: int = 0
+    latency_ms: float = 0.0
+
+
+class VLMAttributeExtractor:
+    """``PersonAttributeExtractor`` implementation backed by an Ollama VLM."""
+
+    def __init__(
+        self,
+        *,
+        model: str = "qwen2.5vl:3b",
+        samples: int = 3,
+        temperature: float = 0.6,
+        max_side: int = 448,
+        confidence_threshold: float = 0.0,
+        early_stop: bool = True,
+        client: Any = None,
+    ) -> None:
+        if samples < 1:
+            raise ValueError("samples must be at least 1.")
+        if not 0.0 <= confidence_threshold <= 1.0:
+            raise ValueError("confidence_threshold must be between 0 and 1.")
+        self.model = model
+        self.samples = samples
+        self.temperature = temperature if samples > 1 else 0.0
+        self.max_side = max_side
+        self.confidence_threshold = confidence_threshold
+        self.early_stop = early_stop
+        self._client = client
+
+    @property
+    def source(self) -> str:
+        return f"vlm:{self.model}"
+
+    @property
+    def client(self) -> Any:
+        if self._client is None:
+            import ollama
+
+            self._client = ollama
+        return self._client
+
+    def extract(self, detection_id: int, crop_path: Path) -> List[PersonAttribute]:
+        return self.extract_with_details(detection_id, crop_path).attributes
+
+    def extract_with_details(self, detection_id: int, crop_path: Path) -> ExtractionDetails:
+        if not crop_path.is_file():
+            raise FileNotFoundError(f"Crop does not exist: {crop_path}")
+        started = time.perf_counter()
+        image_bytes = self._load(crop_path)
+        samples: List[Dict[str, Any]] = []
+        calls = 0
+        for index in range(self.samples):
+            calls += 1
+            sample = self._sample(image_bytes, seed=index)
+            if sample is not None:
+                samples.append(sample)
+            if self.early_stop and len(samples) == 2 and samples[0] == samples[1]:
+                break
+        if not samples:
+            raise ValueError(f"VLM returned no valid attributes for: {crop_path}")
+        attributes, agreement = self._aggregate(detection_id, samples)
+        return ExtractionDetails(
+            attributes=[a for a in attributes if (a.confidence or 0.0) >= self.confidence_threshold],
+            samples=samples,
+            agreement=agreement,
+            llm_calls=calls,
+            latency_ms=round((time.perf_counter() - started) * 1000, 1),
+        )
+
+    # ---------------------------------------------------------------- helpers
+    def _load(self, crop_path: Path) -> bytes:
+        with Image.open(crop_path) as image:
+            rgb = image.convert("RGB")
+            rgb.thumbnail((self.max_side, self.max_side))
+            buffer = io.BytesIO()
+            rgb.save(buffer, format="JPEG", quality=92)
+        return buffer.getvalue()
+
+    def _sample(self, image_bytes: bytes, *, seed: int) -> Optional[Dict[str, Any]]:
+        try:
+            response = self.client.chat(
+                model=self.model,
+                messages=[{"role": "user", "content": PROMPT, "images": [image_bytes]}],
+                format=VLMPersonAttributes.model_json_schema(),
+                options={"temperature": self.temperature, "seed": seed},
+            )
+            parsed = VLMPersonAttributes.model_validate(json.loads(response.message.content))
+        except (json.JSONDecodeError, TypeError, ValueError, AttributeError):
+            return None
+        return parsed.model_dump()
+
+    def _aggregate(
+        self, detection_id: int, samples: List[Dict[str, Any]]
+    ) -> Tuple[List[PersonAttribute], Dict[str, float]]:
+        attributes: List[PersonAttribute] = []
+        agreement: Dict[str, float] = {}
+        for slot, flag in (("upper", "visible"), ("lower", "visible"), ("bag", "present")):
+            parts = [sample[slot] for sample in samples]
+            present, present_agree = _majority([part[flag] for part in parts])
+            agreement[f"{slot}.{flag}"] = present_agree
+            if not present:
+                continue
+            kept = [part for part in parts if part[flag]]
+            color, color_agree = _majority([part["color"] for part in kept])
+            item_type, type_agree = _majority([part["item_type"] for part in kept])
+            agreement[f"{slot}.color"] = color_agree
+            agreement[f"{slot}.item_type"] = type_agree
+            if slot == "bag":
+                category, group = "bag", "accessories"
+                confidence = min(present_agree, type_agree)
+            else:
+                category = (
+                    "outerwear" if item_type in OUTERWEAR_TYPES
+                    else "upper_body" if slot == "upper" else "lower_body"
+                )
+                group = "clothing"
+                confidence = min(present_agree, color_agree, type_agree)
+            attributes.append(
+                PersonAttribute(
+                    detection_id=detection_id,
+                    attribute_group=group,
+                    category=category,
+                    color=None if color == "unknown" else color,
+                    item_type=item_type or None,
+                    confidence=round(confidence, 4),
+                    source=self.source,
+                )
+            )
+        return attributes, agreement
+
+
+# PDF interface name (PersonAttribute_Extraction_Team_Handoff, section 7).
+PersonAttributeExtractor = VLMAttributeExtractor
+
+
+def _majority(values: List[Any]) -> Tuple[Any, float]:
+    counts = Counter(json.dumps(value, sort_keys=True) for value in values)
+    key, count = counts.most_common(1)[0]
+    return json.loads(key), round(count / len(values), 4)
