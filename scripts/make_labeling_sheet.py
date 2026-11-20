@@ -62,6 +62,12 @@ SCHEMAS = {
         "download": "attribute_labels_extra.json",
     },
 }
+SCHEMAS["full"] = {
+    "fields": SCHEMAS["base"]["fields"] + SCHEMAS["extra"]["fields"],
+    "done": SCHEMAS["base"]["done"],
+    "guide": SCHEMAS["base"]["guide"] + " " + SCHEMAS["extra"]["guide"],
+    "download": "attribute_labels_test.json",
+}
 
 
 def select(name: str, options, label: str) -> str:
@@ -84,6 +90,9 @@ def main() -> None:
     parser.add_argument("--schema", choices=sorted(SCHEMAS), default="base")
     parser.add_argument("--usable-from", type=Path,
                         help="only crops not marked unusable in this label file (all of them)")
+    parser.add_argument("--exclude-videos-of", type=Path, nargs="+",
+                        help="skip every crop from a video that appears in these manifests "
+                             "(held-out test set: no video shared with the development set)")
     args = parser.parse_args()
 
     schema = SCHEMAS[args.schema]
@@ -113,6 +122,15 @@ def main() -> None:
             "SELECT id, crop_path, event_class, video_id, frame_number FROM person_detection "
             "WHERE category = 'person' ORDER BY id"
         ).fetchall()
+    if args.exclude_videos_of:
+        seen = {
+            int(entry["detection_id"])
+            for path in args.exclude_videos_of
+            for entry in json.loads(path.read_text(encoding="utf-8"))
+        }
+        seen_videos = {row[3] for row in rows if row[0] in seen}
+        rows = [row for row in rows if row[3] not in seen_videos]
+        print(f"{len(rows)} crops from {len({row[3] for row in rows})} videos not in the development set")
     if args.from_manifest:
         allowed = {
             int(entry["detection_id"])
