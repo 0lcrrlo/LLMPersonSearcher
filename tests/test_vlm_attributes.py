@@ -118,3 +118,23 @@ def test_small_crop_scales_down_perception_confidence(tmp_path):
     details = VLMAttributeExtractor(reference_height=160, client=FakeVLM([answer()])).extract_with_details(1, path)
     assert details.agreement["resolution_factor"] == 0.5
     assert all(a.confidence == 0.5 for a in details.attributes)
+
+
+def test_cue_extractor_stores_pattern_shoes_and_hat_rows(crop):
+    from person_searcher.vision.vlm_attributes import VLMCueExtractor
+
+    cue = {"upper_pattern": "logo_text", "shoes_visible": True, "shoes_color": "white",
+           "hat": "cap", "hat_color": "navy"}
+    details = VLMCueExtractor(client=FakeVLM([cue])).extract_with_details(3, crop)
+    rows = {(a.category, a.item_type, a.color) for a in details.attributes}
+    assert rows == {("upper_pattern", "logo_text", None), ("shoes", "shoes", "white"), ("hat", "cap", "navy")}
+    assert all(a.source == "vlm-cues:qwen2.5vl:3b" for a in details.attributes)
+    assert details.llm_calls == 2  # early stop on identical cue answers
+
+
+def test_cue_extractor_skips_unknown_and_absent(crop):
+    from person_searcher.vision.vlm_attributes import VLMCueExtractor
+
+    cue = {"upper_pattern": "unknown", "shoes_visible": False, "shoes_color": "unknown",
+           "hat": "none", "hat_color": "unknown"}
+    assert VLMCueExtractor(client=FakeVLM([cue])).extract(3, crop) == []

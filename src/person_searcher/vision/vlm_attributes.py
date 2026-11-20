@@ -143,7 +143,7 @@ class VLMAttributeExtractor:
             sample = self._sample(image_bytes, seed=index)
             if sample is not None:
                 samples.append(sample)
-            if self.early_stop and len(samples) == 2 and _core(samples[0]) == _core(samples[1]):
+            if self.early_stop and len(samples) == 2 and self._core_key(samples[0]) == self._core_key(samples[1]):
                 break
         if not samples:
             raise ValueError(f"VLM returned no valid attributes for: {crop_path}")
@@ -158,6 +158,10 @@ class VLMAttributeExtractor:
         )
 
     # ---------------------------------------------------------------- helpers
+    @staticmethod
+    def _core_key(sample: Dict[str, Any]) -> Tuple:
+        return _core(sample)
+
     def _load(self, crop_path: Path) -> Tuple[bytes, int]:
         with Image.open(crop_path) as image:
             rgb = image.convert("RGB")
@@ -222,6 +226,95 @@ class VLMAttributeExtractor:
 
 # PDF interface name (PersonAttribute_Extraction_Team_Handoff, section 7).
 PersonAttributeExtractor = VLMAttributeExtractor
+
+
+# ---------------------------------------------------------------- fine cues
+# Winter Korean CCTV is dominated by black clothing, so colour alone leaves
+# large ties.  These cues are what clarifying questions ask about.
+Pattern = Literal["unknown", "solid", "striped", "checked", "logo_text", "print"]
+HatType = Literal["none", "cap", "beanie", "other_hat"]
+
+
+class CueAnswer(BaseModel):
+    upper_pattern: Pattern
+    shoes_visible: bool
+    shoes_color: ColorOrUnknown
+    hat: HatType
+    hat_color: ColorOrUnknown
+
+
+CUE_PROMPT = (
+    "This is a cropped image of one person from a subway CCTV camera. "
+    "Answer only with the JSON schema.\n"
+    "- upper_pattern: pattern of the OUTERMOST upper garment: solid (plain), striped, "
+    "checked, logo_text (a logo, letters or a small emblem), print (pictures or an "
+    "all-over pattern). Use unknown if you cannot tell.\n"
+    "- shoes_visible / shoes_color: the main color of the shoes; unknown if hidden.\n"
+    "- hat: none, cap, beanie or other_hat; hat_color its color (unknown if none)."
+)
+
+
+class VLMCueExtractor(VLMAttributeExtractor):
+    """Fine cues (upper pattern, shoe colour, hat) stored as extra rows:
+    category ``upper_pattern`` (item_type = pattern), ``shoes`` (color) and
+    ``hat`` (item_type = hat kind, color).  c_p uses the same agreement x
+    resolution rule as the clothing extractor."""
+
+    @property
+    def source(self) -> str:
+        return f"vlm-cues:{self.model}"
+
+    @staticmethod
+    def _core_key(sample: Dict[str, Any]) -> Tuple:
+        return (sample["upper_pattern"], sample["shoes_visible"], sample["shoes_color"], sample["hat"])
+
+    def _sample(self, image_bytes: bytes, *, seed: int) -> Optional[Dict[str, Any]]:
+        try:
+            response = self.client.chat(
+                model=self.model,
+                messages=[{"role": "user", "content": CUE_PROMPT, "images": [image_bytes]}],
+                format=CueAnswer.model_json_schema(),
+                options={"temperature": self.temperature, "seed": seed},
+            )
+            parsed = CueAnswer.model_validate(json.loads(response.message.content))
+        except (json.JSONDecodeError, TypeError, ValueError, AttributeError):
+            return None
+        return parsed.model_dump()
+
+    def _aggregate(
+        self, detection_id: int, samples: List[Dict[str, Any]], quality: float = 1.0
+    ) -> Tuple[List[PersonAttribute], Dict[str, float]]:
+        attributes: List[PersonAttribute] = []
+        agreement: Dict[str, float] = {}
+        pattern, pattern_agree = _majority([s["upper_pattern"] for s in samples])
+        agreement["upper_pattern"] = pattern_agree
+        if pattern != "unknown":
+            attributes.append(PersonAttribute(
+                detection_id=detection_id, attribute_group="clothing", category="upper_pattern",
+                color=None, item_type=pattern, confidence=round(pattern_agree * quality, 4),
+                source=self.source,
+            ))
+        visible, visible_agree = _majority([s["shoes_visible"] for s in samples])
+        agreement["shoes_visible"] = visible_agree
+        if visible:
+            color, color_agree = _majority([s["shoes_color"] for s in samples if s["shoes_visible"]])
+            agreement["shoes_color"] = color_agree
+            if color != "unknown":
+                attributes.append(PersonAttribute(
+                    detection_id=detection_id, attribute_group="accessories", category="shoes",
+                    color=color, item_type="shoes",
+                    confidence=round(min(visible_agree, color_agree) * quality, 4), source=self.source,
+                ))
+        hat, hat_agree = _majority([s["hat"] for s in samples])
+        agreement["hat"] = hat_agree
+        if hat != "none":
+            color, _ = _majority([s["hat_color"] for s in samples if s["hat"] != "none"])
+            attributes.append(PersonAttribute(
+                detection_id=detection_id, attribute_group="accessories", category="hat",
+                color=None if color == "unknown" else color, item_type=hat,
+                confidence=round(hat_agree * quality, 4), source=self.source,
+            ))
+        return attributes, agreement
 
 
 def _core(sample: Dict[str, Any]) -> Tuple:

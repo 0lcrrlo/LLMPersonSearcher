@@ -28,6 +28,7 @@ GROUP_OF_CATEGORY: Dict[str, str] = {
     "bag": "accessories",
     "hat": "accessories",
     "shoes": "accessories",
+    "upper_pattern": "clothing",
 }
 
 # item_type -> parent node in the concept graph.  Parents are either another
@@ -56,8 +57,15 @@ ITEM_TYPE_PARENT: Dict[str, str] = {
     "cross_body_bag": "bag",
     "tote_bag": "bag",
     "hat": "hat",
+    "cap": "hat",
+    "beanie": "hat",
+    "other_hat": "hat",
     "shoes": "shoes",
 }
+
+# Upper-garment patterns, stored as category "upper_pattern" with the
+# pattern in item_type (asked by clarifying questions, never filtered on).
+PATTERNS: Tuple[str, ...] = ("solid", "striped", "checked", "logo_text", "print")
 
 ITEM_TYPES: Tuple[str, ...] = tuple(ITEM_TYPE_PARENT)
 
@@ -168,6 +176,7 @@ CATEGORY_MATCH_GROUP: Dict[str, Tuple[str, ...]] = {
     "bag": ("bag",),
     "hat": ("hat",),
     "shoes": ("shoes",),
+    "upper_pattern": ("upper_pattern",),
 }
 
 # Fixed-schema surface lexicon: the "known" Korean terms a conventional
