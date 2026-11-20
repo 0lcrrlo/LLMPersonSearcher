@@ -62,10 +62,17 @@ def select_detections(connection, source: str, args) -> List[Dict[str, object]]:
         return [dict(row) for row in rows]
     query = "SELECT id, crop_path FROM person_detection AS d"
     params: List[object] = []
+    clauses: List[str] = []
     if not args.overwrite:
-        query += (" WHERE NOT EXISTS (SELECT 1 FROM person_attribute AS a "
-                  "WHERE a.detection_id = d.id AND a.source = ?)")
+        clauses.append("NOT EXISTS (SELECT 1 FROM person_attribute AS a "
+                       "WHERE a.detection_id = d.id AND a.source = ?)")
         params.append(source)
+    if args.manifest:
+        ids = [int(entry["detection_id"]) for entry in json.loads(args.manifest.read_text(encoding="utf-8"))]
+        clauses.append(f"d.id IN ({', '.join('?' for _ in ids)})")
+        params.extend(ids)
+    if clauses:
+        query += " WHERE " + " AND ".join(clauses)
     query += " ORDER BY id"
     if args.limit:
         query += " LIMIT ?"
@@ -82,6 +89,7 @@ def main() -> None:
     parser.add_argument("--confidence", type=float, default=0.0, help="minimum c_p to save")
     parser.add_argument("--limit", type=int, default=10, help="0 = all pending detections")
     parser.add_argument("--detection-id", type=int)
+    parser.add_argument("--manifest", type=Path, help="JSON list with detection_id entries to process")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--device", default="cpu", help="CLIP device (cpu/cuda); Ollama picks its own")
     parser.add_argument("--overwrite", action="store_true")

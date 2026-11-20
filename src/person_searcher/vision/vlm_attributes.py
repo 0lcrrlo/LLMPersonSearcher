@@ -10,7 +10,9 @@ The perception certainty ``c_p`` stored in ``person_attribute.confidence`` is
 *not* the model's self-reported confidence.  The crop is sampled k times and
 c_p is the agreement of the majority answer (the same self-consistency idea
 used for the knowledge certainty c_k).  Sampling stops after two identical
-answers.  A row's confidence is the minimum agreement of its fields.
+answers.  A row's confidence is the minimum agreement of its fields, scaled
+by a resolution factor min(1, crop height / reference_height): a model can be
+consistently wrong on a tiny, blurry crop, which agreement alone cannot see.
 """
 
 import io
@@ -97,6 +99,7 @@ class VLMAttributeExtractor:
         max_side: int = 448,
         confidence_threshold: float = 0.0,
         early_stop: bool = True,
+        reference_height: int = 160,
         client: Any = None,
     ) -> None:
         if samples < 1:
@@ -109,6 +112,7 @@ class VLMAttributeExtractor:
         self.max_side = max_side
         self.confidence_threshold = confidence_threshold
         self.early_stop = early_stop
+        self.reference_height = reference_height
         self._client = client
 
     @property
@@ -130,7 +134,8 @@ class VLMAttributeExtractor:
         if not crop_path.is_file():
             raise FileNotFoundError(f"Crop does not exist: {crop_path}")
         started = time.perf_counter()
-        image_bytes = self._load(crop_path)
+        image_bytes, height = self._load(crop_path)
+        quality = min(1.0, height / self.reference_height) if self.reference_height else 1.0
         samples: List[Dict[str, Any]] = []
         calls = 0
         for index in range(self.samples):
@@ -138,11 +143,12 @@ class VLMAttributeExtractor:
             sample = self._sample(image_bytes, seed=index)
             if sample is not None:
                 samples.append(sample)
-            if self.early_stop and len(samples) == 2 and samples[0] == samples[1]:
+            if self.early_stop and len(samples) == 2 and _core(samples[0]) == _core(samples[1]):
                 break
         if not samples:
             raise ValueError(f"VLM returned no valid attributes for: {crop_path}")
-        attributes, agreement = self._aggregate(detection_id, samples)
+        attributes, agreement = self._aggregate(detection_id, samples, quality)
+        agreement["resolution_factor"] = round(quality, 4)
         return ExtractionDetails(
             attributes=[a for a in attributes if (a.confidence or 0.0) >= self.confidence_threshold],
             samples=samples,
@@ -152,13 +158,14 @@ class VLMAttributeExtractor:
         )
 
     # ---------------------------------------------------------------- helpers
-    def _load(self, crop_path: Path) -> bytes:
+    def _load(self, crop_path: Path) -> Tuple[bytes, int]:
         with Image.open(crop_path) as image:
             rgb = image.convert("RGB")
+            height = rgb.height
             rgb.thumbnail((self.max_side, self.max_side))
             buffer = io.BytesIO()
             rgb.save(buffer, format="JPEG", quality=92)
-        return buffer.getvalue()
+        return buffer.getvalue(), height
 
     def _sample(self, image_bytes: bytes, *, seed: int) -> Optional[Dict[str, Any]]:
         try:
@@ -174,7 +181,7 @@ class VLMAttributeExtractor:
         return parsed.model_dump()
 
     def _aggregate(
-        self, detection_id: int, samples: List[Dict[str, Any]]
+        self, detection_id: int, samples: List[Dict[str, Any]], quality: float = 1.0
     ) -> Tuple[List[PersonAttribute], Dict[str, float]]:
         attributes: List[PersonAttribute] = []
         agreement: Dict[str, float] = {}
@@ -206,7 +213,7 @@ class VLMAttributeExtractor:
                     category=category,
                     color=None if color == "unknown" else color,
                     item_type=item_type or None,
-                    confidence=round(confidence, 4),
+                    confidence=round(confidence * quality, 4),
                     source=self.source,
                 )
             )
@@ -215,6 +222,17 @@ class VLMAttributeExtractor:
 
 # PDF interface name (PersonAttribute_Extraction_Team_Handoff, section 7).
 PersonAttributeExtractor = VLMAttributeExtractor
+
+
+def _core(sample: Dict[str, Any]) -> Tuple:
+    """Fields that drive c_p; bag color does not, so it cannot block early stop."""
+
+    upper, lower, bag = sample["upper"], sample["lower"], sample["bag"]
+    return (
+        upper["visible"], upper["color"], upper["item_type"],
+        lower["visible"], lower["color"], lower["item_type"],
+        bag["present"], bag["item_type"] if bag["present"] else "",
+    )
 
 
 def _majority(values: List[Any]) -> Tuple[Any, float]:

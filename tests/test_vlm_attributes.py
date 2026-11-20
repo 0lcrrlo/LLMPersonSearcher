@@ -110,3 +110,11 @@ def test_image_is_downscaled_before_sending(tmp_path):
 
     sent = client.calls[0]["messages"][0]["images"][0]
     assert max(Image.open(BytesIO(sent)).size) == 256
+
+
+def test_small_crop_scales_down_perception_confidence(tmp_path):
+    path = tmp_path / "tiny.jpg"
+    Image.new("RGB", (40, 80)).save(path)
+    details = VLMAttributeExtractor(reference_height=160, client=FakeVLM([answer()])).extract_with_details(1, path)
+    assert details.agreement["resolution_factor"] == 0.5
+    assert all(a.confidence == 0.5 for a in details.attributes)
