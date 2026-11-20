@@ -54,6 +54,28 @@ TYPE_ALIASES: Dict[str, str] = {
     "cross_body_bag": "cross_body_bag",
 }
 
+GENDER_ALIASES: Dict[str, str] = {
+    "feminine": "feminine",
+    "woman": "feminine",
+    "female": "feminine",
+    "masculine": "masculine",
+    "man": "masculine",
+    "male": "masculine",
+    "androgynous": "androgynous",
+}
+
+AGE_GROUP_ALIASES: Dict[str, str] = {
+    "child": "child",
+    "kid": "child",
+    "children": "child",
+    "teen": "teen",
+    "teenager": "teen",
+    "adult": "adult",
+    "older_adult": "older_adult",
+    "senior": "older_adult",
+    "elderly": "older_adult",
+}
+
 
 def normalize_condition(condition: PersonSearchCondition) -> PersonSearchCondition:
     """Convert parser output into the canonical English taxonomy."""
@@ -68,5 +90,8 @@ def normalize_condition(condition: PersonSearchCondition) -> PersonSearchConditi
     return PersonSearchCondition(
         clothing=[normalize_item(item) for item in condition.clothing],
         accessories=[normalize_item(item) for item in condition.accessories],
-        gender=condition.gender,
+        gender=GENDER_ALIASES.get(condition.gender.strip().casefold(), condition.gender.strip().casefold()),
+        age_group=AGE_GROUP_ALIASES.get(
+            condition.age_group.strip().casefold(), condition.age_group.strip().casefold()
+        ),
     )

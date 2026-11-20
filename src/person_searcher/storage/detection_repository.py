@@ -82,20 +82,12 @@ class DetectionRepository:
 
         if limit is not None and limit <= 0:
             raise ValueError("limit must be greater than zero.")
-        if condition.gender:
-            raise ValueError(
-                "gender search is not supported until gender is stored as an attribute."
-            )
-
         normalized = normalize_condition(condition)
         items = [
             ("clothing", item) for item in normalized.clothing
         ] + [
             ("accessories", item) for item in normalized.accessories
         ]
-        if not items:
-            raise ValueError("at least one clothing or accessory condition is required.")
-
         clauses: List[str] = []
         parameters: List[object] = []
         for group, item in items:
@@ -122,8 +114,24 @@ class DetectionRepository:
                 + ")"
             )
 
+        if normalized.gender or normalized.age_group:
+            match = ["demographic.detection_id = detection.id"]
+            if normalized.gender:
+                match.append("demographic.apparent_gender = ?")
+                parameters.append(normalized.gender)
+            if normalized.age_group:
+                match.append("demographic.age_group = ?")
+                parameters.append(normalized.age_group)
+            clauses.append(
+                "EXISTS (SELECT 1 FROM person_demographic_attribute AS demographic WHERE "
+                + " AND ".join(match)
+                + ")"
+            )
+
         if not clauses:
-            raise ValueError("at least one non-empty attribute condition is required.")
+            raise ValueError(
+                "at least one non-empty clothing, accessory, or demographic condition is required."
+            )
 
         query = """
             SELECT detection.id, detection.split, detection.event_class,

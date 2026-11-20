@@ -83,14 +83,14 @@
 - [x] Run service/CLI tests; expected failure: service and command are absent.
 - [x] Implement batch processing with per-detection atomic persistence and JSON/human-readable summaries.
 - [x] Test CLI help/error handling and verify missing Ollama is a clear optional-dependency error.
-- [ ] Commit Task 3 with message `feat: add batch image attribute extraction CLI`.
-- [ ] Commit Task 3 with message `feat: add batch image attribute extraction CLI`.
+- [x] Commit Task 3 with message `feat: add batch image attribute extraction CLI`.
 
 ### Task 4: Attribute search and user documentation
 
 **Files:**
 - Modify: `src/person_searcher/domain/models.py`
 - Modify: `src/person_searcher/domain/taxonomy.py`
+- Modify: `src/person_searcher/query/builder.py`
 - Modify: `src/person_searcher/storage/detection_repository.py`
 - Modify: `src/person_searcher/query/ollama_parser.py`
 - Modify: `README.md`
@@ -101,11 +101,11 @@
 - `PersonSearchCondition` gains canonical `gender`/`age_group` values.
 - `DetectionRepository.search_attributes(...)` applies demographic filters alongside existing clothing/accessory filters.
 
-- [ ] Add tests for demographic-only search and combined clothing+demographic filters.
-- [ ] Run those tests; expected failure: current repository rejects gender search and has no age group.
-- [ ] Implement prompt/schema and SQL changes while retaining old clothing/accessory semantics.
-- [ ] Document Ollama vision model setup, sample command, unknown/confidence behavior, age/presentation limitations, and search examples.
-- [ ] Run the complete test suite and `git diff --check`; use the customer's local dataset for a bounded real-model smoke test only if a compatible local Ollama vision model is available.
+- [x] Add tests for demographic-only search and combined clothing+demographic filters.
+- [x] Run those tests; expected failure: current repository rejects gender search and has no age group.
+- [x] Implement prompt/schema and SQL changes while retaining old clothing/accessory semantics.
+- [x] Document Ollama vision model setup, sample command, unknown/confidence behavior, age/presentation limitations, and search examples.
+- [x] Run the complete test suite and `git diff --check`; a real-model smoke test was unavailable because Ollama is not installed in this environment.
 - [ ] Commit Task 4 with message `feat: search extracted visual demographics`.
 
 ## Execution Notes

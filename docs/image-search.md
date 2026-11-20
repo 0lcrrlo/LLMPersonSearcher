@@ -1,6 +1,6 @@
 # Image-based person search
 
-This feature works inside LLMPersonSearcher on `feature/image-based-search`, based on `develop`. It searches the existing `person_detection` records and keeps their IDs, video/frame references, category, source image, crop path and bounding boxes. Annotation ingestion, YOLO ingestion and natural-language attribute search continue to use their existing storage contracts.
+This feature works inside LLMPersonSearcher on `feature/image-based-search`, based on `develop`. It searches the existing `person_detection` records and keeps their IDs, video/frame references, category, source image, crop path and bounding boxes. Annotation ingestion and YOLO ingestion keep their existing storage contracts. Automatic attribute extraction is an optional separate step over crops already stored in the database.
 
 The default backend is a lightweight RGB histogram implemented with Pillow. An optional hybrid backend uses YuNet/NanoDet detection, ArcFace/SFace face embeddings, YouTu body Re-ID and a 218-dimensional clothing descriptor. Both backends use the same search service and result format.
 
@@ -136,7 +136,55 @@ The existing Ollama candidate filter is preserved, including the database's save
   --json
 ```
 
-Ollama must be running with the selected model, and matching detections must already have `person_attribute` rows. The JSON report includes `parsed_condition` so its interpretation can be checked. Automated tests use a local fake response rather than contacting Ollama.
+Ollama must be running with the selected text model, and matching detections must already have `person_attribute` rows. The JSON report includes `parsed_condition` so its interpretation can be checked. Automated tests use a local fake response rather than contacting Ollama.
+
+## 6. Extract clothing, accessory, and demographic attributes
+
+The optional Ollama vision extractor processes existing person crops from
+`person_detection`; it does not read full videos or discover new people. Install
+the existing Ollama extra and download a vision-capable model in Ollama yourself:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[ollama]"
+ollama pull your-installed-vision-model
+```
+
+Then run a small batch first:
+
+```powershell
+.\.venv\Scripts\python.exe -m person_searcher.attribute_cli `
+  --database artifacts\search.db `
+  --model your-installed-vision-model `
+  --limit 5 `
+  --json
+```
+
+Use `--split`, `--event-class`, or `--video-id` to narrow the batch. The command
+stores visible clothing/accessory categories, colors, item types, and per-item
+confidence in `person_attribute`. It stores optional apparent gender presentation
+(`feminine`, `masculine`, `androgynous`) and broad age group (`child`, `teen`,
+`adult`, `older_adult`) with confidence in `person_demographic_attribute`.
+Uncertain estimates are omitted; exact age and gender identity are not inferred.
+These model-reported confidence values are not calibrated probabilities, and
+outputs should be reviewed before relying on them.
+
+Successful runs are recorded per detection and model. Repeating the same command
+skips completed crops; `--force` replaces only that model's prior extraction.
+Different models retain separate source records. A failed crop is reported and
+the batch continues. The extractor does not pull models or create/overwrite the
+database automatically.
+
+After extraction, use the natural-language search command to query saved values:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/search_person.py `
+  "adult person with a blue upper body garment" `
+  --database artifacts\search.db
+```
+
+Automated tests use an injected fake Ollama client. This checkout has no Ollama
+vision service installed, so real model quality must be checked with the user's
+installed model and their dataset.
 
 The existing `python scripts/search_reid.py --reference ...` command delegates to the same service. It supports the new options while retaining the previous flags.
 
@@ -179,7 +227,7 @@ git diff --check
 git status --short --branch
 ```
 
-The original `tests/test_query_builder.py` remains unchanged. New tests cover complete-catalog ranking, source/attribute filters, persistent cache reuse/invalidation, malformed images, cosine normalization, optional imports, hybrid errors, saved parsing examples and CLI behavior.
+Tests cover complete-catalog ranking, source and demographic filters, cache reuse/invalidation, malformed images and model output, optional imports, hybrid errors, saved parsing examples, and extraction CLI behavior.
 
 After reviewing the diff, commit and push only the feature branch:
 

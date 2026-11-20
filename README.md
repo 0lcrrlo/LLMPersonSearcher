@@ -79,6 +79,9 @@ item_type: t_shirt | jeans | ...
 `person_attribute`가 detection별 의류/액세서리 속성을 보관합니다.
 `colors`처럼 한 조건에 여러 색상이 있으면 DB에는 색상별 행으로 저장해
 각 필드를 인덱싱할 수 있도록 했습니다.
+자동 추출기의 성별 표현 및 넓은 연령대 추정은 기존 스키마를 바꾸지 않고
+`person_demographic_attribute`에 별도로 저장합니다. 모델/출처별 추출 완료
+상태는 `person_attribute_extraction`에 기록합니다.
 
 ## 실제 Ollama parser 테스트
 
@@ -107,7 +110,8 @@ PYTHONPATH=src python scripts/test_ollama_parser.py \
     {"category": "lower_body", "colors": ["black"], "item_type": "jeans"}
   ],
   "accessories": [],
-  "gender": ""
+  "gender": "",
+  "age_group": ""
 }
 ```
 
@@ -117,9 +121,9 @@ PYTHONPATH=src python scripts/test_ollama_parser.py \
 ## 자연어로 저장된 crop 검색
 
 `person_attribute`에 저장된 속성이 있는 detection을 대상으로 Ollama가
-자연어 조건을 파싱하고, 모든 의류/액세서리 조건을 같은 detection에 적용해
-일치하는 crop 경로를 반환합니다. 의류 속성은 `feat/person-attribute-extractor`
-단계에서 실제 crop 이미지로부터 저장해야 검색 결과가 생성됩니다.
+자연어 조건을 파싱하고, 의류/액세서리 및 추출된 demographics 조건을 같은
+detection에 적용해 일치하는 crop 경로를 반환합니다. 먼저 manual JSON이나
+아래의 Ollama Vision 추출 명령으로 crop 속성을 저장해야 검색 결과가 나옵니다.
 
 ```bash
 PYTHONPATH=src python scripts/search_person.py \
@@ -127,14 +131,51 @@ PYTHONPATH=src python scripts/search_person.py \
   --database artifacts/search.db
 ```
 
-한 조건 안의 여러 색상은 OR로, 서로 다른 의류/액세서리 조건은 AND로
-검색합니다. 현재 gender는 DB에 저장하지 않으므로 검색할 수 없습니다.
+한 조건 안의 여러 색상은 OR로, 서로 다른 의류/액세서리 및 demographic
+조건은 AND로 검색합니다. 성별 조건은 성 정체성이 아니라 외형상 표현
+(`feminine`, `masculine`, `androgynous`)을 가리킵니다. 나이는 정확한 수치가
+아닌 `child`, `teen`, `adult`, `older_adult` 범위로만 저장/검색합니다.
+
+## 자동 이미지 속성 추출 (Ollama Vision)
+
+YOLO는 사람 crop 위치를 찾고, 선택형 Ollama Vision 추출기는 이미 DB에
+저장된 crop에서 보이는 의류/액세서리, 색상, 종류를 추정합니다. 성별 표현과
+연령대는 모델이 이미지에서 비교적 분명히 판단할 수 있을 때만 추정치와
+confidence로 저장하고, 불확실하면 비워 둡니다. 모델 결과는 사실 확인이
+아니며 CCTV 화질/가림/조명에 따라 틀릴 수 있습니다.
+
+먼저 Ollama 앱을 준비하고 사용하려는 vision 모델을 직접 내려받은 다음
+프로젝트의 선택형 패키지를 설치합니다. 모델은 자동으로 내려받지 않습니다.
+
+```powershell
+ollama pull your-installed-vision-model
+.\.venv\Scripts\python.exe -m pip install -e ".[ollama]"
+```
+
+위 명령의 모델 이름은 Ollama에서 사용 가능한 vision model 이름으로 바꿉니다.
+
+데이터셋을 먼저 annotation/Yolo ingestion 흐름으로 `artifacts/search.db`에
+등록합니다. 그다음 저장된 crop들을 분석합니다:
+
+```powershell
+.\.venv\Scripts\python.exe -m person_searcher.attribute_cli `
+  --database artifacts\search.db `
+  --model your-installed-vision-model `
+  --limit 5 `
+  --json
+```
+
+`--limit`을 빼면 선택한 필터에 맞는 저장 detection 전체를 처리합니다.
+재실행 시 같은 모델의 완료된 crop은 건너뛰며, `--force`는 해당 모델의 기존
+추출 결과만 교체합니다. `--split`, `--event-class`, `--video-id`로 범위를
+줄일 수 있습니다. 결과는 기존 `person_attribute` 및 새
+`person_demographic_attribute` 테이블에 기록되어 위 자연어 검색에서 사용할
+수 있습니다.
 
 ## 초기 attribute extractor: 수동 JSON
 
-현재 YOLO는 사람 위치만 찾고 의류 속성은 생성하지 않습니다. 가장 빠른
-end-to-end 시연을 위해 detection별 수동 attribute JSON을 검증·정규화한 뒤
-`person_attribute`에 저장할 수 있습니다.
+모델 추출이 필요 없는 검토/수정 흐름에서는 detection별 수동 attribute JSON을
+검증·정규화한 뒤 `person_attribute`에 저장할 수도 있습니다.
 
 `attributes.json` 예시:
 

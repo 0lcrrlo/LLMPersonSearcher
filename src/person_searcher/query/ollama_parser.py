@@ -36,7 +36,10 @@ class OllamaQueryParser:
             raise ValueError("Search query must not be empty.")
 
         system_prompt = (
-            "Extract clothing and accessories from the query. "
+            "Extract clothing, accessories, apparent gender presentation, and coarse age group from the query. "
+            "Only return demographic fields when the query explicitly requests them. Use feminine, masculine, "
+            "or androgynous for apparent gender presentation; use child, teen, adult, or older_adult for age. "
+            "Do not infer or return an exact age. "
             "Return only the requested JSON schema. Do not invent "
             "attributes or alternative values that are not present. "
             "Map '파란' or '파란색' exactly to blue, and '검은' or '검은색' "

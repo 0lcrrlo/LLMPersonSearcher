@@ -1,6 +1,10 @@
 from pathlib import Path
 
-from person_searcher.domain.models import ItemCondition, PersonSearchCondition
+from person_searcher.domain.models import (
+    ItemCondition,
+    PersonDemographicAttribute,
+    PersonSearchCondition,
+)
 from person_searcher.domain.attribute_mapping import condition_to_attributes
 from person_searcher.domain.taxonomy import normalize_condition
 from person_searcher.query.builder import build_mongo_query
@@ -65,6 +69,26 @@ def test_taxonomy_normalizes_generic_llm_item_types():
     assert [item.item_type for item in normalized.clothing] == ["t_shirt", "jeans"]
 
 
+def test_taxonomy_normalizes_demographic_query_aliases():
+    normalized = normalize_condition(
+        PersonSearchCondition(gender="woman", age_group="senior")
+    )
+
+    assert normalized.gender == "feminine"
+    assert normalized.age_group == "older_adult"
+
+
+def test_mongo_query_includes_demographic_filters():
+    condition = PersonSearchCondition(gender="masculine", age_group="teen")
+
+    assert build_mongo_query(condition) == {
+        "$and": [
+            {"demographics.apparent_gender": "masculine"},
+            {"demographics.age_group": "teen"},
+        ]
+    }
+
+
 def test_few_shot_store_round_trip(tmp_path):
     store = FewShotStore(tmp_path / "examples.db")
     store.initialize()
@@ -98,6 +122,28 @@ def test_ollama_parser_validates_and_normalizes_response(tmp_path):
     parsed = OllamaQueryParser(client=FakeClient(), examples=store).parse("파란 상의")
     assert parsed.clothing[0].category == "upper_body"
     assert parsed.clothing[0].colors == ["blue"]
+
+
+def test_ollama_parser_extracts_demographic_search_terms(tmp_path):
+    class FakeClient:
+        def chat(self, **kwargs):
+            self.prompt = kwargs["messages"][0]["content"]
+
+            class Message:
+                content = '{"clothing":[],"accessories":[],"gender":"woman","age_group":"adult"}'
+
+            class Response:
+                message = Message()
+
+            return Response()
+
+    client = FakeClient()
+    parsed = OllamaQueryParser(client=client).parse("성인 여성 찾아줘")
+
+    assert parsed.gender == "feminine"
+    assert parsed.age_group == "adult"
+    assert "apparent gender presentation" in client.prompt
+    assert "coarse age group" in client.prompt
 
 
 def test_ollama_parser_prompt_preserves_explicit_color_terms(tmp_path):
@@ -334,15 +380,70 @@ def test_attribute_search_requires_all_items_on_same_detection(tmp_path):
     assert [result["id"] for result in results] == [detections[0]["id"]]
 
 
-def test_attribute_search_rejects_unsupported_gender(tmp_path):
+def test_attribute_search_matches_demographic_only_and_combined_conditions(tmp_path):
     store = SQLiteStore(tmp_path / "search.db")
     store.initialize()
+    records = []
+    labels = [
+        ("blue", "feminine", "adult"),
+        ("blue", "masculine", "teen"),
+        ("red", "masculine", "adult"),
+    ]
+    for index, (color, gender, age_group) in enumerate(labels, start=1):
+        record = {
+            "split": "training",
+            "event_class": "gate",
+            "video_id": "camera-1",
+            "source_video": "camera-1.mp4",
+            "frame_number": index * 10,
+            "global_id": f"person-{index}",
+            "category": "person",
+            "annotation_index": 0,
+            "image_path": f"frame-{index}.jpg",
+            "x": 0,
+            "y": 0,
+            "width": 20,
+            "height": 40,
+        }
+        store.add_detection(record, tmp_path / f"crop-{index}.jpg")
+        records.append(record)
+        store.add_attributes(
+            condition_to_attributes(
+                index,
+                PersonSearchCondition(
+                    clothing=[ItemCondition(category="upper_body", colors=[color])]
+                ),
+                source="manual",
+            )
+        )
+        store.save_extraction(
+            index,
+            "ollama-vision:test-model",
+            [],
+            PersonDemographicAttribute(
+                detection_id=index,
+                apparent_gender=gender,
+                age_group=age_group,
+                gender_confidence=0.8,
+                age_confidence=0.7,
+                source="ollama-vision:test-model",
+            ),
+        )
     repository = DetectionRepository(tmp_path / "search.db")
 
-    import pytest
+    demographic_matches = repository.search_attributes(
+        PersonSearchCondition(gender="woman", age_group="adult"), limit=None
+    )
+    combined_matches = repository.search_attributes(
+        PersonSearchCondition(
+            gender="man",
+            clothing=[ItemCondition(category="upper_body", colors=["blue"])],
+        ),
+        limit=None,
+    )
 
-    with pytest.raises(ValueError, match="gender"):
-        repository.search_attributes(PersonSearchCondition(gender="male"))
+    assert [row["id"] for row in demographic_matches] == [1]
+    assert [row["id"] for row in combined_matches] == [2]
 
 
 def test_manual_attribute_json_maps_to_canonical_rows(tmp_path):

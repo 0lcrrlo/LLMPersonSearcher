@@ -18,7 +18,14 @@ class ItemCondition(BaseModel):
 class PersonSearchCondition(BaseModel):
     clothing: List[ItemCondition] = Field(default_factory=list)
     accessories: List[ItemCondition] = Field(default_factory=list)
-    gender: str = Field(default="")
+    gender: str = Field(
+        default="",
+        description="Apparent visual gender presentation, when explicitly requested",
+    )
+    age_group: str = Field(
+        default="",
+        description="Coarse visible age group: child, teen, adult, or older_adult",
+    )
 
 
 class PersonAttribute(BaseModel):

@@ -26,4 +26,8 @@ def build_mongo_query(condition: PersonSearchCondition) -> Dict[str, Any]:
         clause = _elem_match("accessories", item)
         if clause["accessories"]["$elemMatch"]:
             clauses.append(clause)
+    if condition.gender:
+        clauses.append({"demographics.apparent_gender": condition.gender})
+    if condition.age_group:
+        clauses.append({"demographics.age_group": condition.age_group})
     return {"$and": clauses} if clauses else {}
