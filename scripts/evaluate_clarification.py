@@ -169,6 +169,8 @@ def main() -> None:
     parser.add_argument("--gt-gallery", action="store_true",
                         help="replace extracted attributes with the human labels (c_p = 1): "
                              "isolates the question strategy from extraction errors")
+    parser.add_argument("--all-score", action="store_true",
+                        help="soft execution: no condition is a filter; unreadable values score the base rate")
     parser.add_argument("--clip-tiebreak", action="store_true",
                         help="final system: order equal attribute scores by CLIP similarity")
     parser.add_argument("--output", type=Path, default=Path("artifacts/clarification_evaluation.json"))
@@ -209,6 +211,7 @@ def main() -> None:
             queries.append({"key": key, "target": target, "identity": same_person,
                             "variant": variant, "text": text, "graph": graph})
 
+    soft = dict(hard_threshold=9.0, unknown_as_prior=True) if args.all_score else {}
     if args.clip_tiebreak:
         from person_searcher.vision.multimodal import EmbeddingCache, OpenCLIPEmbedder
 
@@ -216,12 +219,12 @@ def main() -> None:
         cache.initialize()
         executor = GraphSearchExecutor(
             gallery,
-            config=ExecutorConfig(attribute_source=tuple(available), clip_mode="tiebreak"),
+            config=ExecutorConfig(attribute_source=tuple(available), clip_mode="tiebreak", **soft),
             embedder=OpenCLIPEmbedder(device="cpu"),
             embedding_cache=cache,
         )
     else:
-        executor = GraphSearchExecutor(gallery, config=ExecutorConfig(attribute_source=tuple(available)))
+        executor = GraphSearchExecutor(gallery, config=ExecutorConfig(attribute_source=tuple(available), **soft))
     policies = ["none", "random", "perfect", "reliable", "reliable_calibrated"]
 
     # 2-fold calibration: field accuracy measured on the other half of the crops.
@@ -237,7 +240,7 @@ def main() -> None:
     report: Dict[str, object] = {
         "turns": args.turns, "fields": [f.name for f in fields], "sim_reliability": args.sim_reliability,
         "reliability_weighted_answers": args.reliability_weighted_answers,
-        "clip_tiebreak": args.clip_tiebreak,
+        "clip_tiebreak": args.clip_tiebreak, "all_score": args.all_score,
         "results": {}, "asked_fields": {}, "camera_reliability_folds": calibration,
     }
     traces = {policy: {turn: ([], []) for turn in range(args.turns + 1)} for policy in policies}
