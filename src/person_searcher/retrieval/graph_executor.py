@@ -80,6 +80,10 @@ class ExecutorConfig:
     use_relations: bool = True
     legacy_all_hard: bool = False  # baseline: flat schema, every item is hard
     type_in_filter: bool = False  # item_type in SQL filters (always on for legacy)
+    # Missing evidence is not negative evidence: a crop whose colour the camera
+    # could not read keeps the base rate instead of 0, and only a confidently
+    # *read* value can exclude it.  match = c_p * m + (1 - c_p) * prior.
+    unknown_as_prior: bool = False
 
     def filters_on_type(self) -> bool:
         return self.type_in_filter or self.legacy_all_hard
@@ -289,6 +293,8 @@ class GraphSearchExecutor:
         if region_only:
             match.append("COALESCE(attribute.confidence, 1.0) >= ?")
             params.append(min_confidence)
+            if self.config.unknown_as_prior and item.colors:
+                match.append("attribute.color IS NOT NULL")
             return (
                 "SELECT 1 FROM person_attribute AS attribute WHERE " + " AND ".join(match),
                 params,
@@ -350,7 +356,35 @@ class GraphSearchExecutor:
                     grouped.setdefault(int(row["detection_id"]), []).append(dict(row))
         return grouped
 
+    def _base_rate(self, item: ItemNode, field: str) -> float:
+        """Share of confidently read values in this category group that satisfy the item."""
+
+        cache = self.__dict__.setdefault("_base_rates", {})
+        categories = CATEGORY_MATCH_GROUP.get(item.category, (item.category,))
+        values = tuple(item.colors) if field == "color" else (item.item_type,)
+        key = (categories, field, values)
+        if key not in cache:
+            query = (
+                f"SELECT {field}, COUNT(*) FROM person_attribute WHERE category IN ({_marks(categories)}) "
+                f"AND {field} IS NOT NULL"
+            )
+            params: List[object] = list(categories)
+            if self.config.sources() is not None:
+                query += f" AND source IN ({_marks(self.config.sources())})"
+                params.extend(self.config.sources())
+            with closing(sqlite3.connect(self.database_path)) as connection:
+                counts = dict(connection.execute(query + f" GROUP BY {field}", params).fetchall())
+            total = sum(counts.values())
+            if field == "color":
+                hit = sum(counts.get(value, 0) for value in values)
+            else:
+                hit = sum(n * self.graph.type_similarity(item.item_type, value) for value, n in counts.items())
+            cache[key] = hit / total if total else 0.0
+        return cache[key]
+
     def _edge_match(self, edge: PlannedEdge, rows: Sequence[Dict[str, object]]) -> float:
+        if self.config.unknown_as_prior:
+            return self._expected_match(edge, rows)
         item = edge.item
         best = 0.0
         for row in rows:
@@ -366,6 +400,37 @@ class GraphSearchExecutor:
             if self.config.use_perception and row["confidence"] is not None:
                 perception = float(row["confidence"])
             best = max(best, field_match * perception)
+        return best
+
+    def _expected_match(self, edge: PlannedEdge, rows: Sequence[Dict[str, object]]) -> float:
+        item = edge.item
+        relevant = [row for row in rows if self.graph.category_matches(item.category, str(row["category"]))]
+        priors: List[float] = []
+        if item.colors:
+            priors.append(self._base_rate(item, "color"))
+        if item.item_type:
+            priors.append(self._base_rate(item, "item_type"))
+        prior = sum(priors) / len(priors) if priors else 1.0
+        if not relevant:
+            # accessories: no row is (weak) evidence of absence; clothing: extraction gap
+            return 0.0 if item.category in ("bag", "hat", "shoes") else prior
+        best = 0.0
+        for row in relevant:
+            components: List[float] = []
+            if item.colors:
+                components.append(
+                    priors[0] if row["color"] is None else (1.0 if row["color"] in item.colors else 0.0)
+                )
+            if item.item_type:
+                components.append(
+                    priors[-1] if row["item_type"] is None
+                    else self.graph.type_similarity(item.item_type, row["item_type"])
+                )
+            field_match = sum(components) / len(components) if components else 1.0
+            confidence = 1.0
+            if self.config.use_perception and row["confidence"] is not None:
+                confidence = float(row["confidence"])
+            best = max(best, confidence * field_match + (1 - confidence) * prior)
         return best
 
     def _score(
