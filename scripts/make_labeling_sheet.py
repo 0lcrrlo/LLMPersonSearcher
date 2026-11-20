@@ -38,6 +38,10 @@ def main() -> None:
     parser.add_argument("--count", type=int, default=150)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--output", type=Path, default=Path("artifacts/labeling/index.html"))
+    parser.add_argument("--from-manifest", type=Path,
+                        help="sample from an earlier sheet's manifest (second annotator)")
+    parser.add_argument("--storage-key", default="attribute-labels-v1",
+                        help="browser storage key; use a different one per annotator")
     args = parser.parse_args()
 
     with closing(sqlite3.connect(args.database)) as connection:
@@ -45,6 +49,12 @@ def main() -> None:
             "SELECT id, crop_path, event_class, video_id, frame_number FROM person_detection "
             "WHERE category = 'person' ORDER BY id"
         ).fetchall()
+    if args.from_manifest:
+        allowed = {
+            int(entry["detection_id"])
+            for entry in json.loads(args.from_manifest.read_text(encoding="utf-8"))
+        }
+        rows = [row for row in rows if row[0] in allowed]
     rng = random.Random(args.seed)
     chosen = sorted(rng.sample(rows, min(args.count, len(rows))))
 
@@ -87,7 +97,7 @@ def main() -> None:
 </header>
 <div class="grid">{''.join(cards)}</div>
 <script>
-const KEY = "attribute-labels-v1";
+const KEY = {json.dumps(args.storage_key)};
 let store = {{}};
 try {{ store = JSON.parse(localStorage.getItem(KEY) || "{{}}"); }} catch (e) {{ store = {{}}; }}
 const cards = [...document.querySelectorAll(".card")];
