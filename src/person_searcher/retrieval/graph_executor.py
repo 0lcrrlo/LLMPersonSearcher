@@ -56,6 +56,7 @@ class ExecutorConfig:
     negative_evidence_confidence: float = 0.5
     perception_threshold: float = 0.7
     clip_weight: float = 0.3
+    attribute_source: Optional[str] = None  # e.g. "vlm:qwen2.5vl:3b"; None = all rows
     use_speaker: bool = True
     use_knowledge: bool = True
     use_perception: bool = True
@@ -252,6 +253,9 @@ class GraphSearchExecutor:
         categories = CATEGORY_MATCH_GROUP.get(item.category, (item.category,))
         match = ["attribute.detection_id = detection.id"]
         params: List[object] = []
+        if self.config.attribute_source is not None:
+            match.append("attribute.source = ?")
+            params.append(self.config.attribute_source)
         match.append(f"attribute.category IN ({_marks(categories)})")
         params.extend(categories)
         if region_only:
@@ -303,11 +307,15 @@ class GraphSearchExecutor:
             connection.row_factory = sqlite3.Row
             for start in range(0, len(ids), 900):
                 chunk = list(ids[start : start + 900])
-                rows = connection.execute(
+                query = (
                     "SELECT detection_id, category, color, item_type, confidence "
-                    f"FROM person_attribute WHERE detection_id IN ({_marks(chunk)})",
-                    chunk,
-                ).fetchall()
+                    f"FROM person_attribute WHERE detection_id IN ({_marks(chunk)})"
+                )
+                params: List[object] = list(chunk)
+                if self.config.attribute_source is not None:
+                    query += " AND source = ?"
+                    params.append(self.config.attribute_source)
+                rows = connection.execute(query, params).fetchall()
                 for row in rows:
                     grouped.setdefault(int(row["detection_id"]), []).append(dict(row))
         return grouped

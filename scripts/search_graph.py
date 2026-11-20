@@ -32,6 +32,7 @@ def main() -> None:
     parser.add_argument("--clip", action="store_true")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--dot", action="store_true")
+    parser.add_argument("--attribute-source", help="e.g. vlm:qwen2.5vl:3b (default: all rows)")
     args = parser.parse_args()
 
     if not args.database.exists():
@@ -56,7 +57,9 @@ def main() -> None:
         cache.initialize()
     executor = GraphSearchExecutor(
         args.database,
-        config=ExecutorConfig(hard_threshold=args.hard_threshold),
+        config=ExecutorConfig(
+            hard_threshold=args.hard_threshold, attribute_source=args.attribute_source
+        ),
         embedder=embedder,
         embedding_cache=cache,
     )
