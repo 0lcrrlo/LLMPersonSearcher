@@ -1,4 +1,6 @@
+import json
 import sqlite3
+from types import SimpleNamespace
 
 from person_searcher.domain.attribute_mapping import (
     extraction_to_attributes,
@@ -29,6 +31,87 @@ def _detection_record():
         "width": 30,
         "height": 60,
     }
+
+
+def test_ollama_extractor_attaches_crop_and_parses_structured_predictions(tmp_path):
+    from person_searcher.vision.attributes import OllamaVisionAttributeExtractor
+
+    crop = tmp_path / "person.jpg"
+    crop.write_bytes(b"test image bytes")
+    content = json.dumps(
+        {
+            "clothing": [
+                {
+                    "category": "upper_body",
+                    "colors": ["blue"],
+                    "item_type": "t_shirt",
+                    "confidence": 0.91,
+                }
+            ],
+            "accessories": [],
+            "apparent_gender": "masculine",
+            "gender_confidence": 0.72,
+            "age_group": "adult",
+            "age_confidence": 0.65,
+        }
+    )
+
+    class FakeVisionClient:
+        def chat(self, **kwargs):
+            self.request = kwargs
+            return SimpleNamespace(message=SimpleNamespace(content=content))
+
+    client = FakeVisionClient()
+    result = OllamaVisionAttributeExtractor("vision-test", client=client).extract(crop)
+
+    assert result.clothing[0].model_dump() == {
+        "category": "upper_body",
+        "colors": ["blue"],
+        "item_type": "t_shirt",
+        "confidence": 0.91,
+    }
+    assert result.apparent_gender == "masculine"
+    assert result.age_group == "adult"
+    assert client.request["model"] == "vision-test"
+    assert client.request["messages"][0]["images"] == [str(crop)]
+    assert client.request["options"] == {"temperature": 0}
+    assert "properties" in client.request["format"]
+
+
+def test_ollama_extractor_rejects_malformed_json_without_prediction(tmp_path):
+    from person_searcher.vision.attributes import OllamaVisionAttributeExtractor
+
+    crop = tmp_path / "person.jpg"
+    crop.write_bytes(b"test image bytes")
+
+    class FakeVisionClient:
+        def chat(self, **kwargs):
+            return SimpleNamespace(message=SimpleNamespace(content='{"clothing": ['))
+
+    import pytest
+
+    with pytest.raises(ValueError, match="valid attribute JSON"):
+        OllamaVisionAttributeExtractor("vision-test", client=FakeVisionClient()).extract(crop)
+
+
+def test_ollama_extractor_accepts_unknown_when_no_attribute_is_clear(tmp_path):
+    from person_searcher.vision.attributes import OllamaVisionAttributeExtractor
+
+    crop = tmp_path / "person.jpg"
+    crop.write_bytes(b"test image bytes")
+
+    class FakeVisionClient:
+        def chat(self, **kwargs):
+            return SimpleNamespace(message=SimpleNamespace(content="{}"))
+
+    result = OllamaVisionAttributeExtractor(
+        "vision-test", client=FakeVisionClient()
+    ).extract(crop)
+
+    assert result.clothing == []
+    assert result.accessories == []
+    assert result.apparent_gender is None
+    assert result.age_group is None
 
 
 def test_attribute_migration_preserves_existing_detection_and_manual_rows(tmp_path):
