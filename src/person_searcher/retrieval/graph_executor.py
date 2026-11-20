@@ -21,6 +21,13 @@ Candidate score (perception confidence c_p from ``person_attribute``)::
     score = sum_pos(w * m) - sum_neg_soft(w * m) / sum_pos(w)
     m     = max over rows of field_match(row) * c_p(row)
 
+Field reliability: garment *type* is unreliable even between human annotators
+(upper-body type kappa 0.67 vs color kappa 0.96 on our labels), so by default
+item types never filter candidates; they only contribute to the score.  A
+negative condition that is distinguished only by a sub-type ("청바지는 아니고")
+becomes a penalty instead of an exclusion.  ``type_in_filter=True`` restores
+type filtering for comparison.
+
 When the hard filters return nothing, the graph is relaxed step by step:
 item types walk up the is-a chain, then the weakest hard edge is demoted
 to a soft edge.  Every step is recorded so an operator can see *why* a
@@ -37,7 +44,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from person_searcher.domain.constraint_graph import ConstraintGraph, ItemNode
 from person_searcher.domain.fashion_graph import FashionConceptGraph
-from person_searcher.domain.vocabulary import CATEGORY_MATCH_GROUP
+from person_searcher.domain.vocabulary import CATEGORIES, CATEGORY_MATCH_GROUP
 
 
 class EdgeRoute(str, Enum):
@@ -63,6 +70,10 @@ class ExecutorConfig:
     use_relaxation: bool = True
     use_relations: bool = True
     legacy_all_hard: bool = False  # baseline: flat schema, every item is hard
+    type_in_filter: bool = False  # item_type in SQL filters (always on for legacy)
+
+    def filters_on_type(self) -> bool:
+        return self.type_in_filter or self.legacy_all_hard
 
 
 @dataclass
@@ -141,9 +152,17 @@ class GraphSearchExecutor:
             if item.polarity == "unknown" or weight < config.soft_floor:
                 route = EdgeRoute.IGNORED
             elif item.polarity == "negative":
+                # "모자 안 씀" (type == category) excludes; "백팩 없이" /
+                # "치마가 아니라" differ only by an unreliable sub-type.
+                type_only = (
+                    not config.filters_on_type()
+                    and not item.colors
+                    and bool(item.item_type)
+                    and item.item_type not in CATEGORIES
+                )
                 route = (
                     EdgeRoute.NEGATIVE_FILTER
-                    if weight >= config.hard_threshold
+                    if weight >= config.hard_threshold and not type_only
                     else EdgeRoute.NEGATIVE_PENALTY
                 )
             else:
@@ -268,7 +287,7 @@ class GraphSearchExecutor:
         if item.colors:
             match.append(f"attribute.color IN ({_marks(item.colors)})")
             params.extend(item.colors)
-        item_type = edge.type_at_level(self.graph)
+        item_type = edge.type_at_level(self.graph) if self.config.filters_on_type() else ""
         if item_type:
             types = self.graph.descendants_and_self(item_type)
             match.append(f"attribute.item_type IN ({_marks(types)})")
@@ -283,8 +302,10 @@ class GraphSearchExecutor:
 
     def _relax_once(self, plan: List[PlannedEdge]) -> Optional[str]:
         hard = [edge for edge in plan if edge.route is EdgeRoute.HARD_FILTER]
-        # 1) generalize item types along the is-a chain (most specific first)
-        for edge in sorted(hard, key=lambda edge: edge.weight):
+        # 1) generalize item types along the is-a chain (most specific first);
+        #    only meaningful when types are part of the filter.
+        relaxable = sorted(hard, key=lambda edge: edge.weight) if self.config.filters_on_type() else []
+        for edge in relaxable:
             chain = self.graph.relaxation_chain(edge.item.item_type)
             if edge.relax_level < len(chain) - 1:
                 before = edge.type_at_level(self.graph) or edge.item.category

@@ -292,7 +292,11 @@ def test_negative_edge_excludes_candidates(tmp_path):
         _item("i1", "hat", "hat", polarity="negative"),
     ])
     outcome = GraphSearchExecutor(db).search(graph)
-    assert [row["id"] for row in outcome.results] == [1]
+    ids = [row["id"] for row in outcome.results]
+    # Person 2 wears a hat -> excluded.  Person 3 (upper-body shirt) stays a
+    # candidate because types no longer filter, but ranks below the match.
+    assert 2 not in ids
+    assert ids[0] == 1
 
 
 def test_unknown_edge_is_ignored_and_inner_layer_is_soft(tmp_path):
@@ -316,7 +320,7 @@ def test_relaxation_walks_up_is_a_before_dropping_constraint(tmp_path):
     _gallery(db)
     # Nobody has an anorak; is-a relaxation anorak -> jacket -> outerwear.
     graph = ConstraintGraph(items=[_item("i0", "outerwear", "anorak", ["navy"])])
-    outcome = GraphSearchExecutor(db).search(graph)
+    outcome = GraphSearchExecutor(db, config=ExecutorConfig(type_in_filter=True)).search(graph)
     assert outcome.relaxation_steps[0].startswith("i0: is_a relax anorak -> jacket")
     assert [row["id"] for row in outcome.results] == [2]
 
@@ -338,6 +342,42 @@ def test_perception_aware_filter_keeps_low_confidence_contradiction(tmp_path):
     assert 3 in [row["id"] for row in kept.results]
 
     strict = GraphSearchExecutor(
-        db, config=ExecutorConfig(use_perception=False, use_relaxation=False)
+        db, config=ExecutorConfig(use_perception=False, use_relaxation=False, type_in_filter=True)
     ).search(graph)
     assert strict.results == []
+
+
+def test_type_disagreement_no_longer_excludes_target(tmp_path):
+    db = tmp_path / "g.db"
+    _gallery(db)
+    connection = sqlite3.connect(db)
+    # The extractor called person 2's padded coat a "coat" (confidently).
+    connection.execute(
+        "UPDATE person_attribute SET item_type='coat' WHERE detection_id=2 AND category='outerwear'"
+    )
+    connection.commit()
+    connection.close()
+    graph = ConstraintGraph(items=[_item("i0", "outerwear", "padded_coat", ["navy"])])
+
+    default = GraphSearchExecutor(db).search(graph)
+    assert default.results[0]["id"] == 2
+    assert default.results[0]["explanation"][0]["match"] < 0.9  # partial type credit
+
+    typed = GraphSearchExecutor(
+        db, config=ExecutorConfig(type_in_filter=True, use_relaxation=False)
+    ).search(graph)
+    assert typed.results == []
+
+
+def test_subtype_only_negation_is_a_penalty_not_an_exclusion(tmp_path):
+    db = tmp_path / "g.db"
+    _gallery(db)
+    graph = ConstraintGraph(items=[
+        _item("i0", "lower_body", colors=["black"]),
+        _item("i1", "lower_body", "skirt", polarity="negative"),
+    ])
+    outcome = GraphSearchExecutor(db).search(graph)
+    routes = {edge.item.node_id: edge.route for edge in outcome.plan}
+    assert routes["i1"] is EdgeRoute.NEGATIVE_PENALTY
+    ids = [row["id"] for row in outcome.results]
+    assert ids.index(2) < ids.index(3)  # black pants above black skirt
