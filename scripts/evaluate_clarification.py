@@ -166,6 +166,8 @@ def main() -> None:
     parser.add_argument("--gt-gallery", action="store_true",
                         help="replace extracted attributes with the human labels (c_p = 1): "
                              "isolates the question strategy from extraction errors")
+    parser.add_argument("--clip-tiebreak", action="store_true",
+                        help="final system: order equal attribute scores by CLIP similarity")
     parser.add_argument("--output", type=Path, default=Path("artifacts/clarification_evaluation.json"))
     args = parser.parse_args()
 
@@ -204,7 +206,19 @@ def main() -> None:
             queries.append({"key": key, "target": target, "identity": same_person,
                             "variant": variant, "text": text, "graph": graph})
 
-    executor = GraphSearchExecutor(gallery, config=ExecutorConfig(attribute_source=tuple(available)))
+    if args.clip_tiebreak:
+        from person_searcher.vision.multimodal import EmbeddingCache, OpenCLIPEmbedder
+
+        cache = EmbeddingCache(gallery)
+        cache.initialize()
+        executor = GraphSearchExecutor(
+            gallery,
+            config=ExecutorConfig(attribute_source=tuple(available), clip_mode="tiebreak"),
+            embedder=OpenCLIPEmbedder(device="cpu"),
+            embedding_cache=cache,
+        )
+    else:
+        executor = GraphSearchExecutor(gallery, config=ExecutorConfig(attribute_source=tuple(available)))
     policies = ["none", "random", "perfect", "reliable", "reliable_calibrated"]
 
     # 2-fold calibration: field accuracy measured on the other half of the crops.
@@ -219,6 +233,7 @@ def main() -> None:
     print(f"camera reliability per fold: {json.dumps(calibration)}")
     report: Dict[str, object] = {
         "turns": args.turns, "fields": [f.name for f in fields], "sim_reliability": args.sim_reliability,
+        "clip_tiebreak": args.clip_tiebreak,
         "results": {}, "asked_fields": {}, "camera_reliability_folds": calibration,
     }
     traces = {policy: {turn: ([], []) for turn in range(args.turns + 1)} for policy in policies}
