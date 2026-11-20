@@ -163,6 +163,9 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--sim-reliability", type=float,
                         help="simulate every witness answer with this reliability (robustness check)")
+    parser.add_argument("--reliability-weighted-answers", action="store_true",
+                        help="weight an answer edge by c_s x r_f, so answers about fields witnesses "
+                             "recall poorly become soft scores instead of hard filters")
     parser.add_argument("--gt-gallery", action="store_true",
                         help="replace extracted attributes with the human labels (c_p = 1): "
                              "isolates the question strategy from extraction errors")
@@ -233,6 +236,7 @@ def main() -> None:
     print(f"camera reliability per fold: {json.dumps(calibration)}")
     report: Dict[str, object] = {
         "turns": args.turns, "fields": [f.name for f in fields], "sim_reliability": args.sim_reliability,
+        "reliability_weighted_answers": args.reliability_weighted_answers,
         "clip_tiebreak": args.clip_tiebreak,
         "results": {}, "asked_fields": {}, "camera_reliability_folds": calibration,
     }
@@ -257,6 +261,9 @@ def main() -> None:
                     reliability = args.sim_reliability or choice.field.witness_reliability
                     answer, certainty = simulate_answer(
                         choice.field, truth, stable_rng(args.seed, qi, choice.field.name, turn), reliability)
+                    if args.reliability_weighted_answers:
+                        # answer edge weight = c_s x r_f (witness reliability plays the role of c_k)
+                        certainty = round(certainty * choice.field.witness_reliability, 4)
                     graph = ClarificationPlanner.apply_answer(graph, choice.field, answer, speaker_certainty=certainty)
                     outcome = executor.search(graph, limit=len(gallery_ids))
                     asked_count[policy] += 1
@@ -272,6 +279,10 @@ def main() -> None:
             for turn in range(args.turns + 1)
         }
     report["asked_fields"] = asked_fields
+    # Per-query best rank (None = not retrieved) for paired significance tests.
+    report["per_query_ranks"] = {
+        policy: {f"turn{turn}": traces[policy][turn][0] for turn in range(args.turns + 1)} for policy in policies
+    }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
