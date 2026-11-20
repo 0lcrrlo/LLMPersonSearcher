@@ -67,7 +67,8 @@ def rate(values: List[bool]) -> Optional[float]:
 def evaluate(labels: Dict[str, dict], predicted: Dict[str, Dict[str, dict]]) -> Dict[str, object]:
     fields: Dict[str, List[bool]] = {key: [] for key in (
         "upper_color", "upper_type", "upper_type_lenient", "lower_color", "lower_type",
-        "lower_type_lenient", "bag_type")}
+        "lower_type_lenient", "bag_type", "upper_color_answered", "lower_color_answered",
+        "upper_color_coverage", "lower_color_coverage")}
     exact: List[bool] = []
     calibration: List[Tuple[float, bool]] = []
     bag_tp = bag_fp = bag_fn = 0
@@ -85,6 +86,10 @@ def evaluate(labels: Dict[str, dict], predicted: Dict[str, Dict[str, dict]]) -> 
             if gold_color:
                 ok = bool(entry) and entry["color"] == gold_color
                 fields[f"{slot}_color"].append(ok)
+                answered = bool(entry) and bool(entry["color"]) and entry["color"] != "unknown"
+                fields[f"{slot}_color_coverage"].append(answered)
+                if answered:
+                    fields[f"{slot}_color_answered"].append(ok)
                 slot_ok &= ok
             if gold_type:
                 strict, lenient = type_match(gold_type, entry["item_type"]) if entry else (False, False)
@@ -151,7 +156,8 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    keys = ["upper_color", "upper_type", "upper_type_lenient", "lower_color", "lower_type",
+    keys = ["upper_color", "upper_color_answered", "upper_color_coverage", "upper_type",
+            "upper_type_lenient", "lower_color", "lower_color_answered", "lower_color_coverage", "lower_type",
             "bag_precision", "bag_recall", "crop_exact_match", "confidence_auroc"]
     print(f"{'source':<24}" + "".join(f"{key[:14]:>15}" for key in keys))
     for source in args.source:
