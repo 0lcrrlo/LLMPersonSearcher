@@ -43,7 +43,7 @@ An `OllamaVisionAttributeExtractor` accepts one crop path and an injected Ollama
 
 A batch service reads detection IDs and crop paths from SQLite. It records extracted clothing/accessory rows with an `ollama-vision:<model>` source and per-item confidence. It upserts one demographic record per detection/source in the new table. It also records successful extraction completion, including empty/unknown results. Re-running the same model/source skips completed detections unless `--force` is passed; forced runs replace only that source's derived values atomically.
 
-The CLI provides database, model, video/split/event filters, limit, force, and JSON output. Model connection, unavailable model, malformed output, and per-image failures are reported clearly. No model pull or database initialization that could overwrite data happens implicitly.
+The CLI provides database, model, video/split/event filters, limit, force, and JSON output. It processes all categories already stored in the `person_detection` table so person/child labels are both eligible. Model connection, unavailable model, malformed output, and per-image failures are reported clearly. No model pull or database initialization that could overwrite data happens implicitly.
 
 Natural-language attribute search gains optional filters for canonical apparent presentation and coarse age group. Existing clothing/accessory searches and manual records continue to work unchanged.
 
@@ -58,4 +58,4 @@ Natural-language attribute search gains optional filters for canonical apparent 
 
 - Use the repository's current canonical category/color/type aliases and add only the small alias set needed by observed model output.
 - Reuse the existing optional Ollama dependency and add a dedicated console entry point; the feature remains absent from normal imports and normal image search.
-- Default extraction is limited to detections with category `person`; allow an explicit category filter only if the existing repository supports it consistently.
+- Extraction considers existing person-detection records across stored categories; users can filter by video, split, or event class.

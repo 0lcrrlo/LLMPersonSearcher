@@ -2,6 +2,8 @@ import json
 import sqlite3
 from types import SimpleNamespace
 
+import pytest
+
 from person_searcher.domain.attribute_mapping import (
     extraction_to_attributes,
     extraction_to_demographic,
@@ -31,6 +33,24 @@ def _detection_record():
         "width": 30,
         "height": 60,
     }
+
+
+def _seed_extraction_database(tmp_path):
+    database = tmp_path / "batch.db"
+    store = SQLiteStore(database)
+    store.initialize()
+    for detection_id, video_id in ((1, "camera-a"), (2, "camera-a"), (3, "camera-b")):
+        record = _detection_record()
+        record.update(
+            video_id=video_id,
+            source_video=f"{video_id}.mp4",
+            frame_number=detection_id * 10,
+            global_id=f"person-{detection_id}",
+        )
+        crop = tmp_path / f"crop-{detection_id}.jpg"
+        crop.write_bytes(f"crop-{detection_id}".encode())
+        store.add_detection(record, crop)
+    return database, store
 
 
 def test_ollama_extractor_attaches_crop_and_parses_structured_predictions(tmp_path):
@@ -284,6 +304,181 @@ def test_extraction_save_is_atomic_idempotent_and_source_scoped(tmp_path):
         ("ollama-vision:model-b", "red"),
     ]
     assert demographic_rows == []
+
+
+def test_batch_service_filters_and_skips_completed_model_source(tmp_path):
+    from person_searcher.attribute_extraction import AttributeExtractionService
+
+    database, store = _seed_extraction_database(tmp_path)
+    existing = PersonAttribute(
+        detection_id=1,
+        attribute_group="clothing",
+        category="upper_body",
+        color="blue",
+        confidence=0.9,
+        source="ollama-vision:model-a",
+    )
+    store.save_extraction(1, "ollama-vision:model-a", [existing], None)
+
+    class FakeExtractor:
+        def __init__(self):
+            self.paths = []
+
+        def extract(self, image_path):
+            self.paths.append(image_path.name)
+            return VisualAttributeExtraction(
+                clothing=[
+                    ExtractedItem(
+                        category="upper_body",
+                        colors=["red"],
+                        item_type="jacket",
+                        confidence=0.88,
+                    )
+                ]
+            )
+
+    extractor = FakeExtractor()
+    report = AttributeExtractionService(database, extractor).run(
+        model="model-a", video_id="camera-a"
+    )
+
+    assert report == {
+        "model": "model-a",
+        "source": "ollama-vision:model-a",
+        "candidate_count": 2,
+        "processed_count": 1,
+        "skipped_count": 1,
+        "failed_count": 0,
+        "errors": [],
+    }
+    assert extractor.paths == ["crop-2.jpg"]
+    with sqlite3.connect(database) as connection:
+        saved = connection.execute(
+            "SELECT detection_id, color, source FROM person_attribute "
+            "WHERE source = 'ollama-vision:model-a' ORDER BY detection_id"
+        ).fetchall()
+    assert saved == [(1, "blue", "ollama-vision:model-a"), (2, "red", "ollama-vision:model-a")]
+
+
+def test_batch_service_reports_bad_crop_and_continues_to_next_detection(tmp_path):
+    from person_searcher.attribute_extraction import AttributeExtractionService
+
+    database, _ = _seed_extraction_database(tmp_path)
+
+    class FakeExtractor:
+        def extract(self, image_path):
+            if image_path.name == "crop-1.jpg":
+                raise ValueError("bad crop")
+            return VisualAttributeExtraction()
+
+    report = AttributeExtractionService(database, FakeExtractor()).run(
+        model="model-a", video_id="camera-a"
+    )
+
+    assert report["processed_count"] == 1
+    assert report["failed_count"] == 1
+    assert report["errors"] == [{"detection_id": 1, "error": "bad crop"}]
+
+
+def test_batch_service_force_replaces_only_selected_model_source(tmp_path):
+    from person_searcher.attribute_extraction import AttributeExtractionService
+
+    database, store = _seed_extraction_database(tmp_path)
+    store.save_extraction(
+        1,
+        "ollama-vision:model-a",
+        [
+            PersonAttribute(
+                detection_id=1,
+                attribute_group="clothing",
+                category="upper_body",
+                color="blue",
+                confidence=0.9,
+                source="ollama-vision:model-a",
+            )
+        ],
+        None,
+    )
+    store.save_extraction(
+        1,
+        "ollama-vision:model-b",
+        [
+            PersonAttribute(
+                detection_id=1,
+                attribute_group="clothing",
+                category="upper_body",
+                color="black",
+                confidence=0.8,
+                source="ollama-vision:model-b",
+            )
+        ],
+        None,
+    )
+
+    class FakeExtractor:
+        def extract(self, image_path):
+            return VisualAttributeExtraction(
+                clothing=[
+                    ExtractedItem(
+                        category="upper_body",
+                        colors=["green"],
+                        confidence=0.95,
+                    )
+                ]
+            )
+
+    report = AttributeExtractionService(database, FakeExtractor()).run(
+        model="model-a", video_id="camera-a", limit=1, force=True
+    )
+
+    assert report["processed_count"] == 1
+    with sqlite3.connect(database) as connection:
+        rows = connection.execute(
+            "SELECT source, color FROM person_attribute WHERE detection_id = 1 ORDER BY source"
+        ).fetchall()
+    assert rows == [
+        ("ollama-vision:model-a", "green"),
+        ("ollama-vision:model-b", "black"),
+    ]
+
+
+def test_attribute_cli_prints_json_summary_with_injected_vision_client(tmp_path, monkeypatch, capsys):
+    import person_searcher.attribute_cli as attribute_cli
+
+    database, _ = _seed_extraction_database(tmp_path)
+
+    class FakeExtractor:
+        def __init__(self, model):
+            self.model = model
+
+        def extract(self, image_path):
+            return VisualAttributeExtraction()
+
+    monkeypatch.setattr(attribute_cli, "OllamaVisionAttributeExtractor", FakeExtractor)
+
+    result = attribute_cli.main(
+        ["--database", str(database), "--model", "test-model", "--video-id", "camera-a", "--json"]
+    )
+
+    assert result == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "model": "test-model",
+        "source": "ollama-vision:test-model",
+        "candidate_count": 2,
+        "processed_count": 2,
+        "skipped_count": 0,
+        "failed_count": 0,
+        "errors": [],
+    }
+
+
+def test_attribute_cli_help_does_not_require_ollama_package():
+    from person_searcher.attribute_cli import main
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(["--help"])
+
+    assert exc_info.value.code == 0
 
 
 def test_empty_successful_extraction_is_recorded_for_idempotent_skip(tmp_path):

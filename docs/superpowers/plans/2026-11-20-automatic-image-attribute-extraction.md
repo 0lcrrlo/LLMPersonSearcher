@@ -43,11 +43,11 @@
 - Produces `extraction_to_attributes(detection_id, extraction, source)` and `extraction_to_demographic(detection_id, extraction, source)`.
 - Produces `SQLiteStore.has_extraction(detection_id, source)` and `save_extraction(detection_id, source, visual_attributes, demographic)` with atomic source-scoped replacement and a completion marker.
 
-- [ ] Write tests proving schema initialization preserves old detection/manual attribute records and creates demographic/run tables; prove source-scoped save, skip marker, and replacement preserve other-source rows.
-- [ ] Run those tests; expected failure: demographic table/model/store methods are missing.
-- [ ] Implement typed prediction models, confidence-aware attribute mappings, canonical aliases, additive tables, atomic source-scoped save/replace/skip helpers.
-- [ ] Run focused storage/model tests; expected: all pass and existing rows remain intact.
-- [ ] Commit Task 1 with message `feat: add visual attribute storage models`.
+- [x] Write tests proving schema initialization preserves old detection/manual attribute records and creates demographic/run tables; prove source-scoped save, skip marker, and replacement preserve other-source rows.
+- [x] Run those tests; expected failure: demographic table/model/store methods are missing.
+- [x] Implement typed prediction models, confidence-aware attribute mappings, canonical aliases, additive tables, atomic source-scoped save/replace/skip helpers.
+- [x] Run focused storage/model tests; expected: all pass and existing rows remain intact.
+- [x] Commit Task 1 with message `feat: add visual attribute storage models`.
 
 ### Task 2: Ollama vision extractor
 
@@ -61,11 +61,11 @@
 - `extract(image_path: Path) -> VisualAttributeExtraction`.
 - Injected client exposes `chat(model=..., messages=..., format=..., options=...)`.
 
-- [ ] Add tests for image attachment, JSON schema request, parsed/normalized clothing and accessory fields, demographic labels, and unknown/invalid output.
-- [ ] Run focused tests; expected failure: extractor module is absent.
-- [ ] Implement lazy optional Ollama client construction and structured Pydantic response validation.
-- [ ] Run focused tests; expected: pass without contacting a live model.
-- [ ] Commit Task 2 with message `feat: add local vision attribute extractor`.
+- [x] Add tests for image attachment, JSON schema request, parsed/normalized clothing and accessory fields, demographic labels, and unknown/invalid output.
+- [x] Run focused tests; expected failure: extractor module is absent.
+- [x] Implement lazy optional Ollama client construction and structured Pydantic response validation.
+- [x] Run focused tests; expected: pass without contacting a live model.
+- [x] Commit Task 2 with message `feat: add local vision attribute extractor`.
 
 ### Task 3: Batch extraction service and CLI
 
@@ -79,10 +79,11 @@
 - `AttributeExtractionService(database_path, extractor).run(*, model, split=None, event_class=None, video_id=None, limit=None, force=False) -> dict[str, object]`.
 - CLI entry point: `person-attribute-extract = person_searcher.attribute_cli:main`.
 
-- [ ] Test filtered iteration, idempotent skip, force replacement, and continuation after a bad image/model response.
-- [ ] Run service/CLI tests; expected failure: service and command are absent.
-- [ ] Implement batch processing with per-detection atomic persistence and JSON/human-readable summaries.
-- [ ] Test CLI help/error handling and verify missing Ollama is a clear optional-dependency error.
+- [x] Test filtered iteration across stored person/child categories, idempotent skip, force replacement, and continuation after a bad image/model response.
+- [x] Run service/CLI tests; expected failure: service and command are absent.
+- [x] Implement batch processing with per-detection atomic persistence and JSON/human-readable summaries.
+- [x] Test CLI help/error handling and verify missing Ollama is a clear optional-dependency error.
+- [ ] Commit Task 3 with message `feat: add batch image attribute extraction CLI`.
 - [ ] Commit Task 3 with message `feat: add batch image attribute extraction CLI`.
 
 ### Task 4: Attribute search and user documentation
