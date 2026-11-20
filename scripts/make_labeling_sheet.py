@@ -7,6 +7,9 @@ the attributes for each crop, and press "Export JSON".  Save the file as
 eval/attribute_labels.json; scripts/evaluate_attributes.py scores extractors
 against it.  Progress is kept in the browser's localStorage between sessions.
 Labels are keyed by crop_path so they survive re-ingestion into another DB.
+
+Adjudication: ``--compare A.json B.json`` lists only crops where two annotators
+disagree, shows both answers on each card, and pre-fills annotator A's labels.
 """
 
 import argparse
@@ -42,7 +45,30 @@ def main() -> None:
                         help="sample from an earlier sheet's manifest (second annotator)")
     parser.add_argument("--storage-key", default="attribute-labels-v1",
                         help="browser storage key; use a different one per annotator")
+    parser.add_argument("--compare", nargs=2, type=Path, metavar=("A", "B"),
+                        help="adjudication sheet for crops where two label files disagree")
     args = parser.parse_args()
+
+    fields = ("upper_color", "upper_type", "lower_color", "lower_type", "bag", "bag_color")
+    compare = None
+    if args.compare:
+        first, second = (
+            {Path(k).as_posix(): v for k, v in json.loads(path.read_text(encoding="utf-8"))["labels"].items()}
+            for path in args.compare
+        )
+
+        def norm(entry, field):
+            raw = entry.get(field, "") or ""
+            return "none" if field == "bag" and not raw else raw
+
+        disputed = set()
+        for key in set(first) & set(second):
+            a, b = first[key], second[key]
+            if bool(a.get("unusable")) != bool(b.get("unusable")):
+                disputed.add(key)
+            elif not a.get("unusable") and any(norm(a, f) != norm(b, f) for f in fields):
+                disputed.add(key)
+        compare = (first, second, disputed)
 
     with closing(sqlite3.connect(args.database)) as connection:
         rows = connection.execute(
@@ -55,8 +81,16 @@ def main() -> None:
             for entry in json.loads(args.from_manifest.read_text(encoding="utf-8"))
         }
         rows = [row for row in rows if row[0] in allowed]
-    rng = random.Random(args.seed)
-    chosen = sorted(rng.sample(rows, min(args.count, len(rows))))
+    if compare:
+        chosen = [row for row in rows if Path(row[1]).as_posix() in compare[2]]
+    else:
+        rng = random.Random(args.seed)
+        chosen = sorted(rng.sample(rows, min(args.count, len(rows))))
+
+    def describe(entry):
+        if entry.get("unusable"):
+            return "판단 불가"
+        return " · ".join(f"{f}={entry.get(f) or '-'}" for f in fields)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     cards = []
@@ -68,6 +102,8 @@ def main() -> None:
             f'<div class="card" data-key="{html.escape(key)}" data-id="{detection_id}">'
             f'<img src="{src}" loading="lazy" alt="crop {detection_id}">'
             f'<div class="form"><b>#{detection_id}</b> <small>{html.escape(event_class)} / {video_id} / {frame}</small>'
+            + (f'<div class="note"><b>A</b> {html.escape(describe(compare[0][key]))}<br>'
+               f'<b>B</b> {html.escape(describe(compare[1][key]))}</div>' if compare else "")
             + select("upper_color", COLOR_OPTIONS, "상의(가장 바깥) 색")
             + select("upper_type", UPPER, "상의 종류")
             + select("lower_color", COLOR_OPTIONS, "하의 색")
@@ -78,6 +114,7 @@ def main() -> None:
             + "</div></div>"
         )
 
+    prefill = {key: compare[0][key] for key in compare[2]} if compare else {}
     page = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <title>Attribute Labeling</title>
 <style>
@@ -90,6 +127,7 @@ def main() -> None:
  .form{{display:flex;flex-direction:column;gap:4px;font-size:13px;flex:1}}
  label{{display:flex;justify-content:space-between;gap:6px}} select{{width:130px}}
  button{{padding:6px 12px;margin-right:6px}}
+ .note{{font-size:12px;background:#fff6d8;border-radius:4px;padding:4px}}
 </style></head><body>
 <header><b>의류 정답 라벨링</b> — {len(chosen)} crops · <span id="progress"></span>
  <button id="export">Export JSON</button> <button id="reset">초기화</button>
@@ -99,7 +137,7 @@ def main() -> None:
 <script>
 const KEY = {json.dumps(args.storage_key)};
 let store = {{}};
-try {{ store = JSON.parse(localStorage.getItem(KEY) || "{{}}"); }} catch (e) {{ store = {{}}; }}
+try {{ store = JSON.parse(localStorage.getItem(KEY) || "null") || {json.dumps(prefill, ensure_ascii=False)}; }} catch (e) {{ store = {json.dumps(prefill, ensure_ascii=False)}; }}
 const cards = [...document.querySelectorAll(".card")];
 function save() {{ try {{ localStorage.setItem(KEY, JSON.stringify(store)); }} catch (e) {{}} progress(); }}
 function progress() {{
