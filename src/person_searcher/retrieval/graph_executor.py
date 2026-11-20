@@ -62,7 +62,8 @@ class ExecutorConfig:
     inner_layer_cap: float = 0.7
     negative_evidence_confidence: float = 0.5
     perception_threshold: float = 0.7
-    clip_weight: float = 0.3
+    clip_weight: float = 0.2  # fixed a priori; other values are sensitivity analysis only
+    clip_mode: str = "modifiers"  # modifiers | blend | tiebreak (needs an embedder)
     attribute_source: Optional[str] = None  # e.g. "vlm:qwen2.5vl:3b"; None = all rows
     use_speaker: bool = True
     use_knowledge: bool = True
@@ -395,21 +396,31 @@ class GraphSearchExecutor:
         }
 
     # ----------------------------------------------------------------- CLIP
-    @staticmethod
-    def _clip_prompt(plan: Sequence[PlannedEdge]) -> str:
+    def _clip_prompt(self, plan: Sequence[PlannedEdge]) -> str:
+        """Modifiers mode: only edges CLIP is needed for (cropped, oversized...).
+        Blend/tiebreak modes: every positive edge in play describes the person."""
+
+        everything = self.config.clip_mode != "modifiers"
         phrases = []
         for edge in plan:
-            if not edge.use_clip:
-                continue
             item = edge.item
+            in_play = item.polarity == "positive" and edge.route in (
+                EdgeRoute.HARD_FILTER, EdgeRoute.SOFT_SCORE
+            )
+            if not (edge.use_clip or (everything and in_play)):
+                continue
             noun = item.clip_prompt or " ".join(
-                [*item.modifiers, item.item_type or item.category]
+                [*item.modifiers, item.item_type or GENERIC_NOUN.get(item.category, item.category)]
             ).replace("_", " ")
             color = " or ".join(item.colors)
             phrases.append(f"{color} {noun}".strip())
         return ("a person wearing " + " and ".join(phrases)) if phrases else ""
 
     def _apply_clip(self, scored: List[Dict[str, object]], prompt: str) -> None:
+        """blend: (1-a)*attribute + a*clip.  tiebreak: CLIP only orders
+        candidates whose attribute scores are equal (a = 1e-4, below the
+        smallest attribute-score difference)."""
+
         from person_searcher.vision.multimodal import rank_multimodal
 
         ranked = rank_multimodal(
@@ -421,12 +432,20 @@ class GraphSearchExecutor:
         similarities = {int(row["id"]): float(row["multimodal_similarity"]) for row in ranked}
         low, high = min(similarities.values()), max(similarities.values())
         span = high - low
-        alpha = self.config.clip_weight
         for row in scored:
             similarity = similarities[int(row["id"])]
             normalized = (similarity - low) / span if span > 0 else 0.0
             row["clip_similarity"] = round(similarity, 6)
-            row["score"] = round((1 - alpha) * float(row["attribute_score"]) + alpha * normalized, 6)
+            attribute = float(row["attribute_score"])
+            if self.config.clip_mode == "tiebreak":
+                row["score"] = round(attribute + 1e-4 * normalized, 8)
+            else:
+                alpha = self.config.clip_weight
+                row["score"] = round((1 - alpha) * attribute + alpha * normalized, 6)
+
+
+GENERIC_NOUN = {"upper_body": "top", "outerwear": "jacket", "lower_body": "pants", "bag": "bag",
+                "hat": "hat", "shoes": "shoes"}
 
 
 def _marks(values: Sequence[object]) -> str:

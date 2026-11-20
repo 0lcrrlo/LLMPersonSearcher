@@ -381,3 +381,39 @@ def test_subtype_only_negation_is_a_penalty_not_an_exclusion(tmp_path):
     assert routes["i1"] is EdgeRoute.NEGATIVE_PENALTY
     ids = [row["id"] for row in outcome.results]
     assert ids.index(2) < ids.index(3)  # black pants above black skirt
+
+
+class _NameEmbedder:
+    """Text always [1, 0]; image 3.jpg looks most like the text."""
+
+    def embed_text(self, text):
+        return [1.0, 0.0]
+
+    def embed_image(self, path):
+        return {"1.jpg": [0.0, 1.0], "2.jpg": [0.5, 0.5], "3.jpg": [1.0, 0.0]}[path.name]
+
+
+def test_clip_tiebreak_orders_only_equal_attribute_scores(tmp_path):
+    from person_searcher.vision.multimodal import EmbeddingCache
+
+    db = tmp_path / "g.db"
+    _gallery(db)
+    cache = EmbeddingCache(db)
+    cache.initialize()
+    # Persons 2 and 3 both wear black lower garments -> tied attribute score.
+    graph = ConstraintGraph(items=[_item("i0", "lower_body", colors=["black"])])
+    tiebreak = GraphSearchExecutor(
+        db, config=ExecutorConfig(clip_mode="tiebreak"), embedder=_NameEmbedder(), embedding_cache=cache
+    ).search(graph)
+    ids = [row["id"] for row in tiebreak.results]
+    assert ids[:2] == [3, 2]  # tie broken by CLIP
+    assert "black pants" in tiebreak.clip_prompt
+    assert tiebreak.results[0]["attribute_score"] == tiebreak.results[1]["attribute_score"]
+
+
+def test_clip_modifiers_mode_skips_plain_queries(tmp_path):
+    db = tmp_path / "g.db"
+    _gallery(db)
+    graph = ConstraintGraph(items=[_item("i0", "lower_body", colors=["black"])])
+    outcome = GraphSearchExecutor(db, embedder=_NameEmbedder()).search(graph)
+    assert outcome.clip_prompt == ""

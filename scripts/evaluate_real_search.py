@@ -270,6 +270,32 @@ def main() -> None:
         "w/o_c_s": replace(base, use_speaker=False),
         "w/o_c_p": replace(base, use_perception=False),
     }
+    embedder = embedding_cache = None
+    if args.with_clip:
+        from person_searcher.vision.multimodal import EmbeddingCache, OpenCLIPEmbedder
+
+        embedder = OpenCLIPEmbedder(device="cpu")
+        embedding_cache = EmbeddingCache(gallery)
+        embedding_cache.initialize()
+        configs["proposed+clip_tiebreak"] = replace(base, clip_mode="tiebreak")
+        configs["proposed+clip_blend0.2"] = replace(base, clip_mode="blend", clip_weight=0.2)
+    sensitivity = {f"blend{w}": replace(base, clip_mode="blend", clip_weight=w) for w in (0.1, 0.3, 0.5)}
+
+    def run(config: ExecutorConfig, subset) -> Dict[str, float]:
+        uses_clip = config.clip_mode != "modifiers"
+        executor = GraphSearchExecutor(
+            gallery, config=config,
+            embedder=embedder if uses_clip else None,
+            embedding_cache=embedding_cache if uses_clip else None,
+        )
+        ranks, zero, latency = [], 0, []
+        for query in subset:
+            outcome = executor.search(query["graph"], limit=len(gallery_ids))
+            latency.append(outcome.latency_ms)
+            zero += not outcome.results
+            ranks.append(expected_rank(outcome.results, query["target"]))
+        return summarize(ranks, zero, latency)
+
     report: Dict[str, object] = {
         "mode": args.mode, "source": args.source, "seed": args.seed,
         "gallery": len(gallery_ids), "targets": len(targets), "results": {},
@@ -278,24 +304,16 @@ def main() -> None:
     usable_queries = [q for q in queries if q["graph"] is not None]
     for variant in ("clean", "witness", "all"):
         subset = [q for q in usable_queries if variant == "all" or q["variant"] == variant]
-        report["results"][variant] = {}
-        for name, config in configs.items():
-            executor = GraphSearchExecutor(gallery, config=config)
-            ranks, zero, latency = [], 0, []
-            for query in subset:
-                outcome = executor.search(query["graph"], limit=len(gallery_ids))
-                latency.append(outcome.latency_ms)
-                zero += not outcome.results
-                ranks.append(expected_rank(outcome.results, query["target"]))
-            report["results"][variant][name] = summarize(ranks, zero, latency)
+        report["results"][variant] = {name: run(config, subset) for name, config in configs.items()}
+        if args.with_clip:
+            report.setdefault("clip_weight_sensitivity", {})[variant] = {
+                name: run(config, subset) for name, config in sensitivity.items()
+            }
 
     if args.with_clip:
-        from person_searcher.vision.multimodal import EmbeddingCache, OpenCLIPEmbedder
         from person_searcher.vision.reid import cosine_similarity
 
-        embedder = OpenCLIPEmbedder(device="cpu")
-        cache = EmbeddingCache(gallery)
-        cache.initialize()
+        cache = embedding_cache
         with closing(sqlite3.connect(gallery)) as connection:
             crops = connection.execute("SELECT id, crop_path FROM person_detection").fetchall()
         image_embeddings = {}
