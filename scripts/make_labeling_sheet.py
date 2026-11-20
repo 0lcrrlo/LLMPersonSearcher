@@ -10,6 +10,10 @@ Labels are keyed by crop_path so they survive re-ingestion into another DB.
 
 Adjudication: ``--compare A.json B.json`` lists only crops where two annotators
 disagree, shows both answers on each card, and pre-fills annotator A's labels.
+
+``--schema extra --usable-from eval/attribute_labels_final.json`` labels the
+fine-grained cues used by clarifying questions (upper pattern, shoe colour,
+hat) on every usable crop.
 """
 
 import argparse
@@ -28,6 +32,36 @@ UPPER = ["", "t_shirt", "shirt", "hoodie", "sweater", "dress", "jacket", "coat",
 LOWER = ["", "pants", "jeans", "leggings", "shorts", "skirt"]
 BAG = ["none", "backpack", "cross_body_bag", "tote_bag", "bag"]
 COLOR_OPTIONS = ["", *COLORS]
+PATTERN = ["", "solid", "striped", "checked", "logo_text", "print"]
+HAT = ["none", "cap", "beanie", "other_hat"]
+
+SCHEMAS = {
+    "base": {
+        "fields": [
+            ("upper_color", COLOR_OPTIONS, "상의(가장 바깥) 색"),
+            ("upper_type", UPPER, "상의 종류"),
+            ("lower_color", COLOR_OPTIONS, "하의 색"),
+            ("lower_type", LOWER, "하의 종류"),
+            ("bag", BAG, "가방"),
+            ("bag_color", COLOR_OPTIONS, "가방 색"),
+        ],
+        "done": ["upper_color", "lower_color"],
+        "guide": "기준: 상의는 가장 바깥 옷(코트·패딩 포함), 하의는 다리를 덮는 옷(원피스 치마부분=skirt), 애매하면 비워 두세요.",
+        "download": "attribute_labels.json",
+    },
+    "extra": {
+        "fields": [
+            ("upper_pattern", PATTERN, "상의(가장 바깥) 무늬"),
+            ("shoes_color", COLOR_OPTIONS, "신발 색(주된 색)"),
+            ("hat", HAT, "모자"),
+            ("hat_color", COLOR_OPTIONS, "모자 색"),
+        ],
+        "done": ["upper_pattern", "shoes_color", "hat"],
+        "guide": "무늬: solid=민무늬, striped=줄무늬, checked=체크, logo_text=로고·글씨, print=그림·패턴. "
+                 "신발이 안 보이면 비워 두세요. 모자는 없으면 none 그대로.",
+        "download": "attribute_labels_extra.json",
+    },
+}
 
 
 def select(name: str, options, label: str) -> str:
@@ -47,9 +81,13 @@ def main() -> None:
                         help="browser storage key; use a different one per annotator")
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("A", "B"),
                         help="adjudication sheet for crops where two label files disagree")
+    parser.add_argument("--schema", choices=sorted(SCHEMAS), default="base")
+    parser.add_argument("--usable-from", type=Path,
+                        help="only crops not marked unusable in this label file (all of them)")
     args = parser.parse_args()
 
-    fields = ("upper_color", "upper_type", "lower_color", "lower_type", "bag", "bag_color")
+    schema = SCHEMAS[args.schema]
+    fields = tuple(name for name, _, _ in schema["fields"])
     compare = None
     if args.compare:
         first, second = (
@@ -81,8 +119,15 @@ def main() -> None:
             for entry in json.loads(args.from_manifest.read_text(encoding="utf-8"))
         }
         rows = [row for row in rows if row[0] in allowed]
-    if compare:
-        chosen = [row for row in rows if Path(row[1]).as_posix() in compare[2]]
+    if args.usable_from:
+        usable = {
+            Path(key).as_posix()
+            for key, value in json.loads(args.usable_from.read_text(encoding="utf-8"))["labels"].items()
+            if not value.get("unusable")
+        }
+        rows = [row for row in rows if Path(row[1]).as_posix() in usable]
+    if compare or args.usable_from:
+        chosen = [row for row in rows if not compare or Path(row[1]).as_posix() in compare[2]]
     else:
         rng = random.Random(args.seed)
         chosen = sorted(rng.sample(rows, min(args.count, len(rows))))
@@ -104,12 +149,7 @@ def main() -> None:
             f'<div class="form"><b>#{detection_id}</b> <small>{html.escape(event_class)} / {video_id} / {frame}</small>'
             + (f'<div class="note"><b>A</b> {html.escape(describe(compare[0][key]))}<br>'
                f'<b>B</b> {html.escape(describe(compare[1][key]))}</div>' if compare else "")
-            + select("upper_color", COLOR_OPTIONS, "상의(가장 바깥) 색")
-            + select("upper_type", UPPER, "상의 종류")
-            + select("lower_color", COLOR_OPTIONS, "하의 색")
-            + select("lower_type", LOWER, "하의 종류")
-            + select("bag", BAG, "가방")
-            + select("bag_color", COLOR_OPTIONS, "가방 색")
+            + "".join(select(name, options, label) for name, options, label in schema["fields"])
             + '<label class="skip"><input type="checkbox" data-field="unusable"> 판단 불가(가림·흐림)</label>'
             + "</div></div>"
         )
@@ -131,7 +171,7 @@ def main() -> None:
 </style></head><body>
 <header><b>의류 정답 라벨링</b> — {len(chosen)} crops · <span id="progress"></span>
  <button id="export">Export JSON</button> <button id="reset">초기화</button>
- <div><small>기준: 상의는 가장 바깥 옷(코트·패딩 포함), 하의는 다리를 덮는 옷(원피스 치마부분=skirt), 애매하면 비워 두세요.</small></div>
+ <div><small>{html.escape(schema["guide"])}</small></div>
 </header>
 <div class="grid">{''.join(cards)}</div>
 <script>
@@ -139,10 +179,11 @@ const KEY = {json.dumps(args.storage_key)};
 let store = {{}};
 try {{ store = JSON.parse(localStorage.getItem(KEY) || "null") || {json.dumps(prefill, ensure_ascii=False)}; }} catch (e) {{ store = {json.dumps(prefill, ensure_ascii=False)}; }}
 const cards = [...document.querySelectorAll(".card")];
+const DONE = {json.dumps(schema["done"])};
 function save() {{ try {{ localStorage.setItem(KEY, JSON.stringify(store)); }} catch (e) {{}} progress(); }}
 function progress() {{
   let done = 0;
-  cards.forEach(c => {{ const v = store[c.dataset.key]; const ok = v && (v.unusable || v.upper_color || v.lower_color);
+  cards.forEach(c => {{ const v = store[c.dataset.key]; const ok = v && (v.unusable || DONE.some(f => v[f]));
     c.classList.toggle("done", !!ok); if (ok) done++; }});
   document.getElementById("progress").textContent = done + " / " + cards.length + " 완료";
 }}
@@ -159,7 +200,7 @@ cards.forEach(card => {{
 }});
 document.getElementById("export").onclick = () => {{
   const blob = new Blob([JSON.stringify({{labels: store}}, null, 2)], {{type: "application/json"}});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "attribute_labels.json"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = {json.dumps(schema["download"])}; a.click();
 }};
 document.getElementById("reset").onclick = () => {{ if (confirm("모든 라벨을 지울까요?")) {{ store = {{}}; save(); location.reload(); }} }};
 progress();
