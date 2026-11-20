@@ -1,6 +1,12 @@
 from typing import List
 
-from .models import PersonAttribute, PersonSearchCondition
+from .models import (
+    ItemCondition,
+    PersonAttribute,
+    PersonDemographicAttribute,
+    PersonSearchCondition,
+    VisualAttributeExtraction,
+)
 from .taxonomy import normalize_condition
 
 
@@ -38,3 +44,54 @@ def condition_to_attributes(
                     )
                 )
     return attributes
+
+
+def extraction_to_attributes(
+    detection_id: int,
+    extraction: VisualAttributeExtraction,
+    source: str,
+) -> List[PersonAttribute]:
+    """Convert validated vision predictions into the existing attribute rows."""
+
+    attributes: List[PersonAttribute] = []
+    for group_name in ("clothing", "accessories"):
+        for item in getattr(extraction, group_name):
+            condition = PersonSearchCondition(
+                **{
+                    group_name: [
+                        ItemCondition(
+                            category=item.category,
+                            colors=item.colors,
+                            item_type=item.item_type,
+                        )
+                    ]
+                }
+            )
+            attributes.extend(
+                condition_to_attributes(
+                    detection_id,
+                    condition,
+                    confidence=item.confidence,
+                    source=source,
+                )
+            )
+    return attributes
+
+
+def extraction_to_demographic(
+    detection_id: int,
+    extraction: VisualAttributeExtraction,
+    source: str,
+) -> PersonDemographicAttribute | None:
+    """Return a demographic row only when at least one estimate is confident enough to exist."""
+
+    if extraction.apparent_gender is None and extraction.age_group is None:
+        return None
+    return PersonDemographicAttribute(
+        detection_id=detection_id,
+        apparent_gender=extraction.apparent_gender,
+        age_group=extraction.age_group,
+        gender_confidence=extraction.gender_confidence,
+        age_confidence=extraction.age_confidence,
+        source=source,
+    )

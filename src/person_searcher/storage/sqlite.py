@@ -2,7 +2,7 @@ import sqlite3
 from pathlib import Path
 from typing import Dict, Iterable, List, Tuple
 
-from person_searcher.domain.models import PersonAttribute
+from person_searcher.domain.models import PersonAttribute, PersonDemographicAttribute
 
 class SQLiteStore:
     def __init__(self, database_path: Path) -> None:
@@ -61,6 +61,40 @@ class SQLiteStore:
                     ON person_attribute(detection_id);
                 CREATE INDEX IF NOT EXISTS idx_attribute_lookup
                     ON person_attribute(attribute_group, category, color, item_type);
+                CREATE TABLE IF NOT EXISTS person_demographic_attribute (
+                    detection_id INTEGER NOT NULL,
+                    source TEXT NOT NULL,
+                    apparent_gender TEXT CHECK (
+                        apparent_gender IS NULL OR apparent_gender IN
+                        ('feminine', 'masculine', 'androgynous')
+                    ),
+                    gender_confidence REAL CHECK (
+                        gender_confidence IS NULL OR (gender_confidence >= 0 AND gender_confidence <= 1)
+                    ),
+                    age_group TEXT CHECK (
+                        age_group IS NULL OR age_group IN
+                        ('child', 'teen', 'adult', 'older_adult')
+                    ),
+                    age_confidence REAL CHECK (
+                        age_confidence IS NULL OR (age_confidence >= 0 AND age_confidence <= 1)
+                    ),
+                    CHECK ((apparent_gender IS NULL) = (gender_confidence IS NULL)),
+                    CHECK ((age_group IS NULL) = (age_confidence IS NULL)),
+                    CHECK (apparent_gender IS NOT NULL OR age_group IS NOT NULL),
+                    PRIMARY KEY (detection_id, source),
+                    FOREIGN KEY (detection_id) REFERENCES person_detection(id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_demographic_gender
+                    ON person_demographic_attribute(apparent_gender);
+                CREATE INDEX IF NOT EXISTS idx_demographic_age_group
+                    ON person_demographic_attribute(age_group);
+                CREATE TABLE IF NOT EXISTS person_attribute_extraction (
+                    detection_id INTEGER NOT NULL,
+                    source TEXT NOT NULL,
+                    completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (detection_id, source),
+                    FOREIGN KEY (detection_id) REFERENCES person_detection(id)
+                );
                 """
             )
 
@@ -127,4 +161,90 @@ class SQLiteStore:
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 rows,
+            )
+
+    def has_extraction(self, detection_id: int, source: str) -> bool:
+        with sqlite3.connect(self.database_path) as connection:
+            row = connection.execute(
+                "SELECT 1 FROM person_attribute_extraction WHERE detection_id = ? AND source = ?",
+                (detection_id, source),
+            ).fetchone()
+        return row is not None
+
+    def save_extraction(
+        self,
+        detection_id: int,
+        source: str,
+        visual_attributes: Iterable[PersonAttribute],
+        demographic: PersonDemographicAttribute | None,
+    ) -> None:
+        """Atomically replace one source's predictions and mark the run complete."""
+
+        attributes = list(visual_attributes)
+        for attribute in attributes:
+            if attribute.detection_id != detection_id or attribute.source != source:
+                raise ValueError("all visual attributes must match detection_id and source")
+        if demographic is not None and (
+            demographic.detection_id != detection_id or demographic.source != source
+        ):
+            raise ValueError("demographic attribute must match detection_id and source")
+
+        with sqlite3.connect(self.database_path) as connection:
+            connection.execute("BEGIN")
+            connection.execute(
+                "DELETE FROM person_attribute WHERE detection_id = ? AND source = ?",
+                (detection_id, source),
+            )
+            connection.execute(
+                "DELETE FROM person_demographic_attribute WHERE detection_id = ? AND source = ?",
+                (detection_id, source),
+            )
+            connection.execute(
+                "DELETE FROM person_attribute_extraction WHERE detection_id = ? AND source = ?",
+                (detection_id, source),
+            )
+            if attributes:
+                connection.executemany(
+                    """
+                    INSERT INTO person_attribute
+                    (detection_id, attribute_group, category, color, item_type,
+                     confidence, source)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    [
+                        (
+                            attribute.detection_id,
+                            attribute.attribute_group,
+                            attribute.category,
+                            attribute.color,
+                            attribute.item_type,
+                            attribute.confidence,
+                            attribute.source,
+                        )
+                        for attribute in attributes
+                    ],
+                )
+            if demographic is not None:
+                connection.execute(
+                    """
+                    INSERT INTO person_demographic_attribute
+                    (detection_id, source, apparent_gender, gender_confidence,
+                     age_group, age_confidence)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        demographic.detection_id,
+                        demographic.source,
+                        demographic.apparent_gender,
+                        demographic.gender_confidence,
+                        demographic.age_group,
+                        demographic.age_confidence,
+                    ),
+                )
+            connection.execute(
+                """
+                INSERT INTO person_attribute_extraction (detection_id, source)
+                VALUES (?, ?)
+                """,
+                (detection_id, source),
             )

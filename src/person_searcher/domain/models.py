@@ -1,6 +1,6 @@
 from typing import List, Literal, Optional
 
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
 
 class ItemCondition(BaseModel):
@@ -31,3 +31,56 @@ class PersonAttribute(BaseModel):
     item_type: Optional[str] = None
     confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     source: str = "vision"
+
+
+class ExtractedItem(BaseModel):
+    """One vision model prediction for visible clothing or an accessory."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: str
+    colors: List[str] = Field(default_factory=list)
+    item_type: str = ""
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+class VisualAttributeExtraction(BaseModel):
+    """Structured output from an image attribute extractor."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    clothing: List[ExtractedItem] = Field(default_factory=list)
+    accessories: List[ExtractedItem] = Field(default_factory=list)
+    apparent_gender: Optional[Literal["feminine", "masculine", "androgynous"]] = None
+    gender_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    age_group: Optional[Literal["child", "teen", "adult", "older_adult"]] = None
+    age_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def validate_demographic_confidences(self) -> "VisualAttributeExtraction":
+        if (self.apparent_gender is None) != (self.gender_confidence is None):
+            raise ValueError("apparent_gender and gender_confidence must be provided together")
+        if (self.age_group is None) != (self.age_confidence is None):
+            raise ValueError("age_group and age_confidence must be provided together")
+        return self
+
+
+class PersonDemographicAttribute(BaseModel):
+    """Coarse appearance-based estimate linked to one detection and source."""
+
+    detection_id: int
+    apparent_gender: Optional[Literal["feminine", "masculine", "androgynous"]] = None
+    age_group: Optional[Literal["child", "teen", "adult", "older_adult"]] = None
+    gender_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    age_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    source: str
+
+    @model_validator(mode="after")
+    def require_a_demographic_value(self) -> "PersonDemographicAttribute":
+        if self.apparent_gender is None and self.age_group is None:
+            raise ValueError("at least one demographic estimate is required")
+        if (self.apparent_gender is None) != (self.gender_confidence is None):
+            raise ValueError("apparent_gender and gender_confidence must be provided together")
+        if (self.age_group is None) != (self.age_confidence is None):
+            raise ValueError("age_group and age_confidence must be provided together")
+        return self
