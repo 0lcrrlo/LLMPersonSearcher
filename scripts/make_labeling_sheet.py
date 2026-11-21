@@ -90,6 +90,7 @@ def main() -> None:
     parser.add_argument("--schema", choices=sorted(SCHEMAS), default="base")
     parser.add_argument("--usable-from", type=Path,
                         help="only crops not marked unusable in this label file (all of them)")
+    parser.add_argument("--split", help="only crops from this dataset split (e.g. validation)")
     parser.add_argument("--exclude-videos-of", type=Path, nargs="+",
                         help="skip every crop from a video that appears in these manifests "
                              "(held-out test set: no video shared with the development set)")
@@ -120,7 +121,8 @@ def main() -> None:
     with closing(sqlite3.connect(args.database)) as connection:
         rows = connection.execute(
             "SELECT id, crop_path, event_class, video_id, frame_number FROM person_detection "
-            "WHERE category = 'person' ORDER BY id"
+            "WHERE category = 'person' AND (? IS NULL OR split = ?) ORDER BY id",
+            (args.split, args.split),
         ).fetchall()
     if args.exclude_videos_of:
         seen = {
