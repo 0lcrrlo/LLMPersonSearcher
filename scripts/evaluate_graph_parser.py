@@ -180,7 +180,7 @@ def legacy_graph(query: str, parser) -> ConstraintGraph:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--queries", type=Path, default=Path("eval/graph_queries.json"))
-    parser.add_argument("--split", choices=["dev", "test", "all"], default="test")
+    parser.add_argument("--split", choices=["dev", "test", "human", "all"], default="test")
     parser.add_argument("--model", default="qwen2.5:7b")
     parser.add_argument("--samples", type=int, default=3, help="decomposer self-consistency k")
     parser.add_argument("--term-db", type=Path, default=Path("artifacts/graph-eval-terms.db"))
