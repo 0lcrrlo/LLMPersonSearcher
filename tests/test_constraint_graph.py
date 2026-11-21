@@ -184,10 +184,9 @@ def test_parser_fuses_rule_and_llm_certainty():
              "evidence": "가방은 기억 안 나요", "worn_inside": ""},
         ]
     }
-    parser = OllamaGraphParser(client=FakeClient([llm_payload]))
-    graph, trace = parser.parse_with_trace(
-        "아마 남색 패딩이었던 것 같은데 검정일 수도 있어요, 모자는 안 썼고 가방은 기억 안 나요"
-    )
+    query = "아마 남색 패딩이었던 것 같은데 검정일 수도 있어요, 모자는 안 썼고 가방은 기억 안 나요"
+    parser = OllamaGraphParser(client=FakeClient([llm_payload]), fusion="symmetric")
+    graph, trace = parser.parse_with_trace(query)
     padding, hat, bag = graph.items
     assert padding.speaker_certainty == 0.4  # rule found "일 수도" -> possible
     assert padding.knowledge_certainty == 1.0  # 패딩 is in the fixed lexicon
@@ -195,6 +194,13 @@ def test_parser_fuses_rule_and_llm_certainty():
     assert bag.polarity == "unknown"
     # The LLM-only view keeps the unfused values for ablation.
     assert trace.llm_only_graph.items[0].speaker_certainty == 0.9
+
+    # Asymmetric (default): rules only add hedge evidence; polarity stays the LLM's.
+    graph = OllamaGraphParser(client=FakeClient([llm_payload])).parse(query)
+    padding, hat, bag = graph.items
+    assert padding.speaker_certainty == 0.4
+    assert hat.polarity == "positive" and "polarity_disagreement_ignored" in hat.notes
+    assert hat.speaker_certainty == 0.9 and bag.polarity == "positive"
 
 
 def test_parser_resolves_unknown_term_through_decomposer(tmp_path):

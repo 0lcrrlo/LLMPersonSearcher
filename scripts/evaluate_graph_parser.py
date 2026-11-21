@@ -186,6 +186,7 @@ def main() -> None:
     parser.add_argument("--term-db", type=Path, default=Path("artifacts/graph-eval-terms.db"))
     parser.add_argument("--keep-term-db", action="store_true", help="reuse learned terms (warm cache)")
     parser.add_argument("--with-legacy", action="store_true")
+    parser.add_argument("--fusion", choices=["asymmetric", "symmetric"], default="asymmetric")
     parser.add_argument("--output", type=Path, default=Path("artifacts/graph_parser_evaluation.json"))
     args = parser.parse_args()
 
@@ -198,7 +199,7 @@ def main() -> None:
     decomposer = TermDecomposer(
         TermDecompositionStore(args.term_db), model=args.model, samples=args.samples
     )
-    graph_parser = OllamaGraphParser(model=args.model, decomposer=decomposer)
+    graph_parser = OllamaGraphParser(model=args.model, decomposer=decomposer, fusion=args.fusion)
     legacy_parser = None
     if args.with_legacy:
         from person_searcher.query.ollama_parser import OllamaQueryParser

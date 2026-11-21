@@ -84,6 +84,9 @@ class ExecutorConfig:
     # could not read keeps the base rate instead of 0, and only a confidently
     # *read* value can exclude it.  match = c_p * m + (1 - c_p) * prior.
     unknown_as_prior: bool = False
+    # per-field calibrated c_p (person_searcher.retrieval.calibration.PerceptionCalibration);
+    # used by the unknown_as_prior scorer, separately for colour and type.
+    perception_calibration: Optional[object] = None
 
     def filters_on_type(self) -> bool:
         return self.type_in_filter or self.legacy_all_hard
@@ -414,23 +417,27 @@ class GraphSearchExecutor:
         if not relevant:
             # accessories: no row is (weak) evidence of absence; clothing: extraction gap
             return 0.0 if item.category in ("bag", "hat", "shoes") else prior
+        calibration = self.config.perception_calibration
         best = 0.0
         for row in relevant:
-            components: List[float] = []
-            if item.colors:
-                components.append(
-                    priors[0] if row["color"] is None else (1.0 if row["color"] in item.colors else 0.0)
-                )
-            if item.item_type:
-                components.append(
-                    priors[-1] if row["item_type"] is None
-                    else self.graph.type_similarity(item.item_type, row["item_type"])
-                )
-            field_match = sum(components) / len(components) if components else 1.0
-            confidence = 1.0
-            if self.config.use_perception and row["confidence"] is not None:
-                confidence = float(row["confidence"])
-            best = max(best, confidence * field_match + (1 - confidence) * prior)
+            raw = float(row["confidence"]) if row["confidence"] is not None else None
+            parts: List[float] = []
+            for attribute, prior_value in (("color", priors[0] if item.colors else None),
+                                           ("item_type", priors[-1] if item.item_type else None)):
+                if prior_value is None:
+                    continue
+                value = row[attribute]
+                if value is None:
+                    parts.append(prior_value)
+                    continue
+                match = (1.0 if value in item.colors else 0.0) if attribute == "color"                     else self.graph.type_similarity(item.item_type, value)
+                confidence = 1.0
+                if self.config.use_perception:
+                    confidence = raw if raw is not None else 1.0
+                    if calibration is not None:
+                        confidence = calibration.confidence(str(row["category"]), attribute, raw)
+                parts.append(confidence * match + (1 - confidence) * prior_value)
+            best = max(best, sum(parts) / len(parts) if parts else 1.0)
         return best
 
     def _score(

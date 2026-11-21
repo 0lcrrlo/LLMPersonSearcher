@@ -152,7 +152,13 @@ class OllamaGraphParser:
         decomposer: Optional[TermDecomposer] = None,
         graph: Optional[FashionConceptGraph] = None,
         client: Any = None,
+        fusion: str = "asymmetric",
     ) -> None:
+        # asymmetric: cue rules may only lower certainty (hedges); polarity is the LLM's.
+        # symmetric (previous): rules may also override polarity and cap certainty on conflict.
+        if fusion not in {"asymmetric", "symmetric"}:
+            raise ValueError("fusion must be asymmetric or symmetric")
+        self.fusion = fusion
         self.model = model
         self.decomposer = decomposer
         self.graph = graph or FashionConceptGraph()
@@ -219,6 +225,7 @@ class OllamaGraphParser:
             )
 
             speaker, polarity, notes = self._fuse_speaker(
+                self.fusion,
                 query, surface, llm_item, llm_certainty
             )
             fused_items.append(
@@ -328,6 +335,7 @@ class OllamaGraphParser:
 
     @staticmethod
     def _fuse_speaker(
+        fusion: str,
         query: str,
         surface: str,
         llm_item: LLMItem,
@@ -346,6 +354,12 @@ class OllamaGraphParser:
 
         certainty = min(llm_certainty, rule_certainty)
         polarity = llm_item.polarity
+        if fusion == "asymmetric":
+            # Hand-written regexes are brittle to spelling variants ("안 맸어요") and to
+            # scope ("자켓 말고는 기억 안 나요"); they only contribute hedge evidence.
+            if llm_item.polarity not in rule_polarities:
+                notes.append("polarity_disagreement_ignored")
+            return certainty, polarity, notes
         if "unknown" in rule_polarities:
             polarity = "unknown"
         elif llm_item.polarity not in rule_polarities:
