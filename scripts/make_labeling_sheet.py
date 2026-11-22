@@ -62,11 +62,31 @@ SCHEMAS = {
         "download": "attribute_labels_extra.json",
     },
 }
+GENDER = ["", "female", "male"]
+AGE = ["", "child", "teen", "young_adult", "middle_aged", "older"]
+DEMO_FIELDS = [
+    ("apparent_gender", GENDER, "겉보기 성별"),
+    ("age_group", AGE, "겉보기 연령대"),
+]
+DEMO_GUIDE = ("성별·연령대는 겉보기 추정입니다(신원 판단 아님). 애매하면 비워 두세요. "
+              "연령대: child=어린이, teen=10대, young_adult=20~30대, middle_aged=40~50대, older=60대 이상.")
+SCHEMAS["demographic"] = {
+    "fields": DEMO_FIELDS,
+    "done": ["apparent_gender", "age_group"],
+    "guide": DEMO_GUIDE,
+    "download": "attribute_labels_demographic.json",
+}
 SCHEMAS["full"] = {
     "fields": SCHEMAS["base"]["fields"] + SCHEMAS["extra"]["fields"],
     "done": SCHEMAS["base"]["done"],
     "guide": SCHEMAS["base"]["guide"] + " " + SCHEMAS["extra"]["guide"],
     "download": "attribute_labels_test.json",
+}
+SCHEMAS["full_demographic"] = {
+    "fields": SCHEMAS["full"]["fields"] + DEMO_FIELDS,
+    "done": SCHEMAS["base"]["done"],
+    "guide": SCHEMAS["full"]["guide"] + " " + DEMO_GUIDE,
+    "download": "attribute_labels_test2.json",
 }
 
 
@@ -88,7 +108,9 @@ def main() -> None:
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("A", "B"),
                         help="adjudication sheet for crops where two label files disagree")
     parser.add_argument("--schema", choices=sorted(SCHEMAS), default="base")
-    parser.add_argument("--usable-from", type=Path,
+    parser.add_argument("--manifests", type=Path, nargs="+",
+                        help="restrict to the crops of these manifests (all of them, no sampling)")
+    parser.add_argument("--usable-from", type=Path, nargs="+",
                         help="only crops not marked unusable in this label file (all of them)")
     parser.add_argument("--split", help="only crops from this dataset split (e.g. validation)")
     parser.add_argument("--exclude-videos-of", type=Path, nargs="+",
@@ -139,10 +161,15 @@ def main() -> None:
             for entry in json.loads(args.from_manifest.read_text(encoding="utf-8"))
         }
         rows = [row for row in rows if row[0] in allowed]
+    if args.manifests:
+        listed = {int(e["detection_id"]) for path in args.manifests
+                  for e in json.loads(path.read_text(encoding="utf-8"))}
+        rows = [row for row in rows if row[0] in listed]
     if args.usable_from:
         usable = {
             Path(key).as_posix()
-            for key, value in json.loads(args.usable_from.read_text(encoding="utf-8"))["labels"].items()
+            for path in args.usable_from
+            for key, value in json.loads(path.read_text(encoding="utf-8"))["labels"].items()
             if not value.get("unusable")
         }
         rows = [row for row in rows if Path(row[1]).as_posix() in usable]
