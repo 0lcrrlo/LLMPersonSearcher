@@ -31,6 +31,8 @@ from person_searcher.domain.constraint_graph import (
 from person_searcher.domain.fashion_graph import FashionConceptGraph
 from person_searcher.domain.vocabulary import (
     GROUP_OF_CATEGORY,
+    AgeGroup,
+    Gender,
     KOREAN_COLOR_LEXICON,
     Category,
     Color,
@@ -38,6 +40,7 @@ from person_searcher.domain.vocabulary import (
     normalize_color,
 )
 from person_searcher.query.hedge import analyze_span, clauses_mentioning
+from person_searcher.query.person_cues import find_person_cues
 from person_searcher.query.term_decomposer import TermDecomposer
 
 POLARITY_CONFLICT_CAP = 0.6
@@ -58,7 +61,15 @@ class LLMItem(BaseModel):
     )
 
 
+class LLMPerson(BaseModel):
+    gender: Gender = ""
+    age_group: AgeGroup = ""
+    certainty: Literal["certain", "plain", "probable", "possible"] = "plain"
+    evidence: str = Field(default="", description="Exact span about the person, not clothing")
+
+
 class LLMGraph(BaseModel):
+    person: LLMPerson = Field(default_factory=LLMPerson)
     items: List[LLMItem] = Field(default_factory=list)
 
 
@@ -66,6 +77,7 @@ FEW_SHOT = (
     (
         "회색 후드티 위에 검은 코트를 걸친 사람, 운동화는 흰색이었어요",
         {
+            "person": {"gender": "", "age_group": "", "certainty": "plain", "evidence": ""},
             "items": [
                 {"surface": "후드티", "category": "upper_body", "item_type": "hoodie",
                  "colors": ["gray"], "polarity": "positive", "certainty": "plain",
@@ -82,6 +94,7 @@ FEW_SHOT = (
     (
         "아마 초록색 치마였던 것 같고 가방은 안 멨어요",
         {
+            "person": {"gender": "", "age_group": "", "certainty": "plain", "evidence": ""},
             "items": [
                 {"surface": "치마", "category": "lower_body", "item_type": "skirt",
                  "colors": ["green"], "polarity": "positive", "certainty": "probable",
@@ -95,6 +108,7 @@ FEW_SHOT = (
     (
         "베이지 셔츠였는지 흰 셔츠였는지 헷갈려요, 모자는 기억이 안 나요",
         {
+            "person": {"gender": "", "age_group": "", "certainty": "plain", "evidence": ""},
             "items": [
                 {"surface": "셔츠", "category": "upper_body", "item_type": "shirt",
                  "colors": ["beige", "white"], "polarity": "positive",
@@ -106,8 +120,21 @@ FEW_SHOT = (
             ]
         },
     ),
+    (
+        "40대쯤 되는 아저씨 같았고 남색 패딩을 입었어요",
+        {
+            "person": {"gender": "male", "age_group": "middle_aged", "certainty": "probable",
+                       "evidence": "40대쯤 되는 아저씨 같았고"},
+            "items": [
+                {"surface": "패딩", "category": "outerwear", "item_type": "padded_coat",
+                 "colors": ["navy"], "polarity": "positive", "certainty": "plain",
+                 "evidence": "남색 패딩을 입었어요", "worn_inside": ""},
+            ]
+        },
+    ),
 )
 
+NL = chr(10)
 SYSTEM_PROMPT = (
     "You parse Korean eyewitness descriptions of a person in CCTV footage into "
     "a list of clothing and accessory items. Return only the JSON schema.\n"
@@ -126,6 +153,10 @@ SYSTEM_PROMPT = (
     "~듯), possible (~일 수도, 헷갈려, 확실하지 않아).\n"
     "- evidence: copy the exact words of the query that describe the item.\n"
     "- worn_inside: surface of the outer garment when this item is worn under it.\n"
+    "- person: apparent gender (female/male) and age group (child, teen, "
+    "young_adult = 20s-30s, middle_aged = 40s-50s, older = 60+) only if the "
+    "witness says them (남자, 여자, 20대, 중년, 아저씨, 할머니 ...); certainty and "
+    "evidence as for items. The person is not an item." + NL +
     "- Never add items that are not mentioned.\n"
     "Examples:\n"
     + "\n".join(
@@ -247,8 +278,9 @@ class OllamaGraphParser:
             if outer and outer in surface_to_id and surface_to_id[outer] != f"i{index}":
                 relations.append(Relation(source=surface_to_id[outer], target=f"i{index}"))
 
-        fused = ConstraintGraph(query=query, items=fused_items, relations=relations)
-        llm_only = ConstraintGraph(query=query, items=llm_only_items, relations=relations)
+        person_fused, person_llm = _person_nodes(query, llm_graph.person)
+        fused = ConstraintGraph(query=query, items=fused_items + person_fused, relations=relations)
+        llm_only = ConstraintGraph(query=query, items=llm_only_items + person_llm, relations=relations)
         trace = ParseTrace(
             raw_llm=raw,
             llm_only_graph=llm_only,
@@ -366,6 +398,37 @@ class OllamaGraphParser:
             notes.append("polarity_conflict")
             certainty = min(certainty, POLARITY_CONFLICT_CAP)
         return certainty, polarity, notes
+
+
+def _person_nodes(query: str, person: LLMPerson) -> "tuple[List[ItemNode], List[ItemNode]]":
+    """Gender / age-group nodes.  The LLM's value first; the closed Korean
+    lexicon fills a field the LLM left empty.  Hedge cues around the words
+    may only lower the certainty (same asymmetric rule as for items)."""
+
+    cues = find_person_cues(query)
+    fused: List[ItemNode] = []
+    llm_only: List[ItemNode] = []
+    for category, llm_value in (("gender", person.gender), ("age_group", person.age_group)):
+        hits = [cue for cue in cues if cue.category == category]
+        value = llm_value or (hits[0].value if hits else "")
+        if not value:
+            continue
+        notes = [] if llm_value else ["person:lexicon_fill"]
+        certainty = CERTAINTY_VALUE[person.certainty] if llm_value else CERTAINTY_VALUE["plain"]
+        if len({cue.value for cue in hits}) > 1:
+            notes.append("person:several_values")
+            certainty = min(certainty, CERTAINTY_VALUE["possible"])
+        spans = clauses_mentioning(query, [cue.surface for cue in hits]) if hits else []
+        if person.evidence and person.evidence in query:
+            spans.append(person.evidence)
+        rule_certainty = min((analyze_span(span).certainty for span in spans), default=certainty)
+        surface = hits[0].surface if hits else person.evidence
+        node = dict(node_id=f"p_{category}", group="person", category=category, item_type=value,
+                    surface=surface, evidence=person.evidence, knowledge_certainty=1.0)
+        fused.append(ItemNode(**node, speaker_certainty=min(certainty, rule_certainty), notes=notes))
+        if llm_value:
+            llm_only.append(ItemNode(**node, speaker_certainty=CERTAINTY_VALUE[person.certainty]))
+    return fused, llm_only
 
 
 def _strip_colors(text: str) -> str:

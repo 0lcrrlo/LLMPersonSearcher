@@ -44,7 +44,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from person_searcher.domain.constraint_graph import ConstraintGraph, ItemNode
 from person_searcher.domain.fashion_graph import FashionConceptGraph
-from person_searcher.domain.vocabulary import CATEGORIES, CATEGORY_MATCH_GROUP
+from person_searcher.domain.vocabulary import CATEGORIES, CATEGORY_MATCH_GROUP, PERSON_CATEGORIES
 
 
 class EdgeRoute(str, Enum):
@@ -482,11 +482,16 @@ class GraphSearchExecutor:
 
         everything = self.config.clip_mode != "modifiers"
         phrases = []
+        person = []
         for edge in plan:
             item = edge.item
             in_play = item.polarity == "positive" and edge.route in (
                 EdgeRoute.HARD_FILTER, EdgeRoute.SOFT_SCORE
             )
+            if item.category in PERSON_CATEGORIES:
+                if everything and in_play:
+                    person.append(item)
+                continue
             if not (edge.use_clip or (everything and in_play)):
                 continue
             noun = item.clip_prompt or " ".join(
@@ -494,7 +499,10 @@ class GraphSearchExecutor:
             ).replace("_", " ")
             color = " or ".join(item.colors)
             phrases.append(f"{color} {noun}".strip())
-        return ("a person wearing " + " and ".join(phrases)) if phrases else ""
+        subject = person_subject(person)
+        if phrases:
+            return f"a {subject} wearing " + " and ".join(phrases)
+        return f"a {subject}" if person else ""
 
     def _apply_clip(self, scored: List[Dict[str, object]], prompt: str) -> None:
         """blend: (1-a)*attribute + a*clip.  tiebreak: CLIP only orders
@@ -526,6 +534,23 @@ class GraphSearchExecutor:
 
 GENERIC_NOUN = {"upper_body": "top", "outerwear": "jacket", "lower_body": "pants", "bag": "bag",
                 "hat": "hat", "shoes": "shoes"}
+
+
+AGE_ADJECTIVE = {"child": "", "teen": "teenage", "young_adult": "young",
+                 "middle_aged": "middle-aged", "older": "elderly"}
+GENDER_NOUN = {"female": "woman", "male": "man"}
+CHILD_NOUN = {"female": "girl", "male": "boy", "": "child"}
+
+
+def person_subject(items: Sequence[ItemNode]) -> str:
+    """'person' / 'middle-aged man' / 'young woman' / 'girl' from gender and age nodes."""
+
+    gender = next((i.item_type for i in items if i.category == "gender" and i.polarity == "positive"), "")
+    age = next((i.item_type for i in items if i.category == "age_group" and i.polarity == "positive"), "")
+    if age == "child":
+        return CHILD_NOUN.get(gender, "child")
+    noun = GENDER_NOUN.get(gender, "person")
+    return " ".join(word for word in (AGE_ADJECTIVE.get(age, ""), noun) if word)
 
 
 def _marks(values: Sequence[object]) -> str:

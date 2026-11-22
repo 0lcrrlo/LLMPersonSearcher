@@ -32,6 +32,7 @@ from statistics import mean
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from person_searcher.domain.constraint_graph import ConstraintGraph, ItemNode
+from person_searcher.domain.vocabulary import AGE_GROUPS, PERSON_CATEGORIES
 from person_searcher.retrieval import ExecutorConfig, GraphSearchExecutor
 
 KO_COLOR = {
@@ -144,6 +145,53 @@ def generate(gold: dict, rng: random.Random, witness: bool) -> Tuple[str, Constr
     return text, ConstraintGraph(query=text, items=items)
 
 
+KO_GENDER = {"female": "여자", "male": "남자"}
+KO_AGE = {"child": ["어린이"], "teen": ["10대"], "young_adult": ["20대", "30대"],
+          "middle_aged": ["40대", "50대"], "older": ["60대"]}
+
+
+def add_person(gold: dict, text: str, graph: ConstraintGraph, rng: random.Random,
+               witness: bool) -> Tuple[str, ConstraintGraph]:
+    """Prefix the witness's impression of the person ("40대쯤 남자였고, ...").
+
+    Kept separate from generate() and driven by its own RNG so the clothing part
+    of every query stays identical with and without person cues (paired tests).
+    Witness noise: gender sometimes omitted (15%) or wrong (5%); age omitted
+    (25%), and otherwise hedged with "쯤" and off by one group 30% of the time.
+    """
+
+    gender, age = gold.get("apparent_gender", ""), gold.get("age_group", "")
+    nodes: List[ItemNode] = []
+    words: List[str] = []
+    hedged = False
+    if age and not (witness and rng.random() < 0.25):
+        reported, c_s = age, 0.9
+        if witness:
+            hedged = rng.random() < 0.5
+            c_s = 0.6 if hedged else 0.9
+            if hedged and rng.random() < 0.3:
+                index = AGE_GROUPS.index(age) + rng.choice([-1, 1])
+                reported = AGE_GROUPS[min(max(index, 0), len(AGE_GROUPS) - 1)]
+        words.append(rng.choice(KO_AGE[reported]) + ("쯤" if hedged else ""))
+        nodes.append(ItemNode(node_id="p_age_group", group="person", category="age_group",
+                              item_type=reported, speaker_certainty=c_s))
+    if gender and not (witness and rng.random() < 0.15):
+        reported = gender
+        if witness and rng.random() < 0.05:
+            reported = "male" if gender == "female" else "female"
+        words.append(KO_GENDER[reported])
+        nodes.append(ItemNode(node_id="p_gender", group="person", category="gender",
+                              item_type=reported, speaker_certainty=0.6 if hedged else 0.9))
+    if not nodes:
+        return text, graph
+    if words[-1] in KO_GENDER.values():
+        prefix = " ".join(words) + ("였던 것 같고, " if hedged else "였고, ")
+    else:
+        prefix = " ".join(words) + (" 정도로 보였고, " if hedged else "로 보였고, ")
+    text = prefix + text
+    return text, ConstraintGraph(query=text, items=list(graph.items) + nodes, relations=list(graph.relations))
+
+
 # ------------------------------------------------------------------ gallery
 def build_gallery(source_db: Path, manifest: Path, target_db: Path) -> List[int]:
     ids = [int(entry["detection_id"]) for entry in json.loads(manifest.read_text(encoding="utf-8"))]
@@ -183,14 +231,18 @@ def summarize(ranks: List[Optional[float]], zero: int, latency: List[float]) -> 
 
 
 def clip_prompt(graph: ConstraintGraph) -> str:
+    from person_searcher.retrieval.graph_executor import person_subject
+
+    person = [item for item in graph.items if item.category in PERSON_CATEGORIES]
+    subject = person_subject(person)
     phrases = []
     for item in graph.items:
-        if item.polarity != "positive":
+        if item.polarity != "positive" or item.category in PERSON_CATEGORIES:
             continue
         noun = (item.item_type or {"upper_body": "top", "outerwear": "jacket", "lower_body": "pants",
                                    "bag": "bag"}.get(item.category, item.category)).replace("_", " ")
         phrases.append(f"{' or '.join(item.colors)} {noun}".strip())
-    return "a person wearing " + " and ".join(phrases) if phrases else "a person"
+    return f"a {subject} wearing " + " and ".join(phrases) if phrases else f"a {subject}"
 
 
 def main() -> None:

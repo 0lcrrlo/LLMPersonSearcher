@@ -22,6 +22,7 @@ BIN_EDGES: Tuple[float, ...] = (0.5, 0.75)  # bins [0, .5), [.5, .75), [.75, 1]
 REGION_OF_CATEGORY = {
     "outerwear": "upper", "upper_body": "upper", "lower_body": "lower",
     "bag": "bag", "hat": "hat", "shoes": "shoes", "upper_pattern": "upper_pattern",
+    "gender": "gender", "age_group": "age_group",
 }
 
 

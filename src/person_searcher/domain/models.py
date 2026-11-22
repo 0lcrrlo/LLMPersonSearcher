@@ -25,7 +25,7 @@ class PersonAttribute(BaseModel):
     """One normalized visual attribute belonging to one detection."""
 
     detection_id: int
-    attribute_group: Literal["clothing", "accessories"]
+    attribute_group: Literal["clothing", "accessories", "person"]
     category: str
     color: Optional[str] = None
     item_type: Optional[str] = None

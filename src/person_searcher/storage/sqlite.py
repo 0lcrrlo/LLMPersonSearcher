@@ -4,6 +4,27 @@ from typing import Dict, Iterable, List, Tuple
 
 from person_searcher.domain.models import PersonAttribute
 
+def _allow_person_group(connection: sqlite3.Connection) -> None:
+    """Rebuild a person_attribute table created before group 'person' existed
+    (SQLite cannot alter a CHECK constraint in place)."""
+
+    (sql,) = connection.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'person_attribute'"
+    ).fetchone()
+    if "'person'" in sql:
+        return
+    new_sql = sql.replace("'accessories')", "'accessories', 'person')")
+    connection.executescript(
+        "ALTER TABLE person_attribute RENAME TO person_attribute_old;\n"
+        f"{new_sql};\n"
+        "INSERT INTO person_attribute SELECT * FROM person_attribute_old;\n"
+        "DROP TABLE person_attribute_old;\n"
+        "CREATE INDEX IF NOT EXISTS idx_attribute_detection ON person_attribute(detection_id);\n"
+        "CREATE INDEX IF NOT EXISTS idx_attribute_lookup "
+        "ON person_attribute(attribute_group, category, color, item_type);\n"
+    )
+
+
 class SQLiteStore:
     def __init__(self, database_path: Path) -> None:
         self.database_path = database_path
@@ -44,7 +65,7 @@ class SQLiteStore:
                     id INTEGER PRIMARY KEY,
                     detection_id INTEGER NOT NULL,
                     attribute_group TEXT NOT NULL
-                        CHECK (attribute_group IN ('clothing', 'accessories')),
+                        CHECK (attribute_group IN ('clothing', 'accessories', 'person')),
                     category TEXT NOT NULL,
                     color TEXT,
                     item_type TEXT,
@@ -63,6 +84,7 @@ class SQLiteStore:
                     ON person_attribute(attribute_group, category, color, item_type);
                 """
             )
+            _allow_person_group(connection)
 
     def add_detection(self, record: Dict[str, object], crop_path: Path) -> None:
         self.add_detections([(record, crop_path)])

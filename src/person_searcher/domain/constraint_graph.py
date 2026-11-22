@@ -44,7 +44,7 @@ def certainty_level(value: float) -> str:
 
 class ItemNode(BaseModel):
     node_id: str
-    group: Literal["clothing", "accessories"]
+    group: Literal["clothing", "accessories", "person"]
     category: str
     item_type: str = ""
     colors: List[str] = Field(default_factory=list)

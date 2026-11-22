@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
 from .vocabulary import (
+    AGE_GROUPS,
     CATEGORIES,
     CATEGORY_MATCH_GROUP,
     ITEM_TYPE_PARENT,
@@ -107,6 +108,10 @@ class FashionConceptGraph:
             return 0.0
         if query_type == row_type:
             return 1.0
+        if query_type in AGE_GROUPS and row_type in AGE_GROUPS:
+            # adjacent apparent age groups are easily confused (30s vs 40s)
+            gap = abs(AGE_GROUPS.index(query_type) - AGE_GROUPS.index(row_type))
+            return 0.5 if gap == 1 else 0.0
         query_chain = [query_type, *self.ancestors(query_type)]
         row_chain = [row_type, *self.ancestors(row_type)]
         if row_type in query_chain or query_type in row_chain:

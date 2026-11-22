@@ -317,6 +317,71 @@ class VLMCueExtractor(VLMAttributeExtractor):
         return attributes, agreement
 
 
+# ---------------------------------------------------------- person cues
+# Apparent gender and age group: what a witness says first ("40대 남자"), and
+# independent of the (mostly black) clothing.  Appearance only, never identity.
+GenderOrUnknown = Literal["female", "male", "unknown"]
+AgeOrUnknown = Literal["child", "teen", "young_adult", "middle_aged", "older", "unknown"]
+
+
+class PersonAnswer(BaseModel):
+    apparent_gender: GenderOrUnknown
+    age_group: AgeOrUnknown
+
+
+PERSON_PROMPT = (
+    "This is a cropped image of one person from a subway CCTV camera. "
+    "Answer only with the JSON schema, judging appearance only (hair, build, "
+    "clothing style, posture).\n"
+    "- apparent_gender: female or male as they appear; unknown if you cannot tell.\n"
+    "- age_group: child (under about 13), teen (13-19), young_adult (20s-30s), "
+    "middle_aged (40s-50s), older (60 and over); unknown if you cannot tell."
+)
+
+
+class VLMPersonExtractor(VLMAttributeExtractor):
+    """Apparent gender / age group stored as rows of group ``person``:
+    category ``gender`` or ``age_group`` with the value in item_type.
+    c_p is the sample agreement x resolution factor, as for clothing."""
+
+    @property
+    def source(self) -> str:
+        return f"vlm-person:{self.model}"
+
+    @staticmethod
+    def _core_key(sample: Dict[str, Any]) -> Tuple:
+        return (sample["apparent_gender"], sample["age_group"])
+
+    def _sample(self, image_bytes: bytes, *, seed: int) -> Optional[Dict[str, Any]]:
+        try:
+            response = self.client.chat(
+                model=self.model,
+                messages=[{"role": "user", "content": PERSON_PROMPT, "images": [image_bytes]}],
+                format=PersonAnswer.model_json_schema(),
+                options={"temperature": self.temperature, "seed": seed},
+            )
+            parsed = PersonAnswer.model_validate(json.loads(response.message.content))
+        except (json.JSONDecodeError, TypeError, ValueError, AttributeError):
+            return None
+        return parsed.model_dump()
+
+    def _aggregate(
+        self, detection_id: int, samples: List[Dict[str, Any]], quality: float = 1.0
+    ) -> Tuple[List[PersonAttribute], Dict[str, float]]:
+        attributes: List[PersonAttribute] = []
+        agreement: Dict[str, float] = {}
+        for field_name, category in (("apparent_gender", "gender"), ("age_group", "age_group")):
+            value, agree = _majority([s[field_name] for s in samples])
+            agreement[category] = agree
+            if value != "unknown":
+                attributes.append(PersonAttribute(
+                    detection_id=detection_id, attribute_group="person", category=category,
+                    color=None, item_type=value, confidence=round(agree * quality, 4),
+                    source=self.source,
+                ))
+        return attributes, agreement
+
+
 def _core(sample: Dict[str, Any]) -> Tuple:
     """Fields that drive c_p; bag color does not, so it cannot block early stop."""
 

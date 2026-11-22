@@ -29,7 +29,18 @@ GROUP_OF_CATEGORY: Dict[str, str] = {
     "hat": "accessories",
     "shoes": "accessories",
     "upper_pattern": "clothing",
+    "gender": "person",
+    "age_group": "person",
 }
+
+# Apparent (not identified) gender and age group of the whole person.  They are
+# stored as person_attribute rows (group "person", value in item_type) and
+# queried as item nodes, so the executor scores them like any other field.
+PERSON_CATEGORIES: Tuple[str, ...] = ("gender", "age_group")
+GENDERS: Tuple[str, ...] = ("female", "male")
+AGE_GROUPS: Tuple[str, ...] = ("child", "teen", "young_adult", "middle_aged", "older")  # ordered
+Gender = Literal["", "female", "male"]
+AgeGroup = Literal["", "child", "teen", "young_adult", "middle_aged", "older"]
 
 # item_type -> parent node in the concept graph.  Parents are either another
 # item type (is-a) or a category root.
@@ -177,6 +188,8 @@ CATEGORY_MATCH_GROUP: Dict[str, Tuple[str, ...]] = {
     "hat": ("hat",),
     "shoes": ("shoes",),
     "upper_pattern": ("upper_pattern",),
+    "gender": ("gender",),
+    "age_group": ("age_group",),
 }
 
 # Fixed-schema surface lexicon: the "known" Korean terms a conventional

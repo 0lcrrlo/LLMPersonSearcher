@@ -24,10 +24,15 @@ from person_searcher.storage.sqlite import SQLiteStore
 
 
 def build_extractor(args):
-    if args.backend in ("vlm", "vlm-cues"):
-        from person_searcher.vision.vlm_attributes import VLMAttributeExtractor, VLMCueExtractor
+    if args.backend in ("vlm", "vlm-cues", "vlm-person"):
+        from person_searcher.vision.vlm_attributes import (
+            VLMAttributeExtractor,
+            VLMCueExtractor,
+            VLMPersonExtractor,
+        )
 
-        extractor_class = VLMCueExtractor if args.backend == "vlm-cues" else VLMAttributeExtractor
+        extractor_class = {"vlm-cues": VLMCueExtractor, "vlm-person": VLMPersonExtractor}.get(
+            args.backend, VLMAttributeExtractor)
         extractor = extractor_class(
             model=args.model,
             samples=args.samples,
@@ -84,7 +89,7 @@ def select_detections(connection, source: str, args) -> List[Dict[str, object]]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--database", type=Path, default=Path("artifacts/search.db"))
-    parser.add_argument("--backend", choices=["vlm", "vlm-cues", "clip"], default="vlm")
+    parser.add_argument("--backend", choices=["vlm", "vlm-cues", "vlm-person", "clip"], default="vlm")
     parser.add_argument("--model", default="qwen2.5vl:3b")
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--confidence", type=float, default=0.0, help="minimum c_p to save")
