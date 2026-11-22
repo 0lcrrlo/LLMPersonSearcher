@@ -30,7 +30,8 @@ STYLES = [
     ("complex", "복합", "'~안에 ~'(겹쳐 입음), 'A 아니면 B'(선택), 여러 항목"),
 ]
 PARTS = [("outerwear", "겉옷"), ("upper_body", "상의"), ("lower_body", "하의"),
-         ("bag", "가방"), ("hat", "모자"), ("shoes", "신발")]
+         ("bag", "가방"), ("hat", "모자"), ("shoes", "신발"),
+         ("gender", "성별"), ("age_group", "연령대")]
 TYPES = [
     ("", "(종류 언급 없음)"), ("padded_coat", "패딩"), ("coat", "코트"), ("jacket", "재킷·점퍼"),
     ("anorak", "아노락·바람막이"), ("t_shirt", "티셔츠"), ("shirt", "셔츠"), ("hoodie", "후드티"),
@@ -39,6 +40,9 @@ TYPES = [
     ("cross_body_bag", "크로스백"), ("tote_bag", "토트·숄더백"), ("bag", "가방(종류 없음)"),
     ("cap", "캡모자"), ("beanie", "비니"), ("other_hat", "기타 모자"), ("hat", "모자(종류 없음)"),
     ("shoes", "신발"), ("other", "기타(직접 입력)"),
+    ("female", "[성별] 여자"), ("male", "[성별] 남자"),
+    ("child", "[연령] 어린이"), ("teen", "[연령] 10대"), ("young_adult", "[연령] 20~30대"),
+    ("middle_aged", "[연령] 40~50대"), ("older", "[연령] 60대 이상"),
 ]
 COLORS = [("", "(색 언급 없음)"), ("black", "검정"), ("white", "흰색"), ("gray", "회색"), ("navy", "남색"),
           ("blue", "파랑"), ("beige", "베이지"), ("brown", "갈색"), ("green", "초록"), ("red", "빨강"),
@@ -47,11 +51,12 @@ COLORS = [("", "(색 언급 없음)"), ("black", "검정"), ("white", "흰색"),
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--labels", type=Path, default=Path("eval/attribute_labels_test.json"))
+    parser.add_argument("--labels", type=Path, default=Path("eval/attribute_labels_test2.json"))
     parser.add_argument("--count", type=int, default=40)
     parser.add_argument("--seed", type=int, default=41)
-    parser.add_argument("--output", type=Path, default=Path("artifacts/query_sheet/index.html"))
-    parser.add_argument("--storage-key", default="human-queries-v1")
+    parser.add_argument("--output", type=Path, default=Path("artifacts/query_sheet_test2/index.html"))
+    parser.add_argument("--storage-key", default="human-queries-test2")
+    parser.add_argument("--download", default="human_queries_test2.json")
     args = parser.parse_args()
 
     labels = json.loads(args.labels.read_text(encoding="utf-8"))["labels"]
@@ -99,7 +104,9 @@ def main() -> None:
  <button id="export">Export JSON</button> <button id="reset">초기화</button>
  <div class="rules">① 사진을 보고 목격자처럼 문장을 씁니다(카드의 유형 스타일로). 옷을 일부러 틀리게 말해도 됩니다.<br>
  ② 조건은 <b>사진이 아니라 문장 기준</b>으로 적습니다. "아마 회색"이라고 썼으면 실제가 검정이어도 회색·추측.<br>
- ③ 'A인지 B인지' → 색1·색2 + 추측. '안 멨어요' → 없음. '기억 안 나요' → 기억안남. 시스템 결과를 보기 전에 적습니다.</div>
+ ③ 'A인지 B인지' → 색1·색2 + 추측. '안 멨어요' → 없음. '기억 안 나요' → 기억안남. 시스템 결과를 보기 전에 적습니다.<br>
+ ④ 실제 목격자처럼 성별·나이대도 자연스럽게 넣어 주세요(예: "40대쯤 남자", "젊은 여자"; 매번 넣을 필요는 없음, 틀려도 됨).
+ 문장에 있으면 조건도 추가: 부위 <b>성별</b> + 종류 [성별] 여자/남자, 부위 <b>연령대</b> + 종류 [연령] …. "쯤", "~같아요"면 추측. 색은 비워 둡니다.</div>
 </header>
 <main>{''.join(cards)}</main>
 <template id="item"><div class="item">
@@ -161,7 +168,7 @@ document.getElementById("export").onclick = () => {{
   const queries = cards.map((c, n) => {{ const e = store[c.dataset.key];
     return {{id: "h" + (n + 1), crop_path: c.dataset.key, ...e}}; }}).filter(e => e.query);
   const blob = new Blob([JSON.stringify({{queries}}, null, 2)], {{type: "application/json"}});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "human_queries.json"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = {json.dumps(args.download)}; a.click();
 }};
 document.getElementById("reset").onclick = () => {{ if (confirm("모두 지울까요?")) {{ localStorage.removeItem(KEY); location.reload(); }} }};
 progress();

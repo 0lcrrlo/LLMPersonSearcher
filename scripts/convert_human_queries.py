@@ -11,6 +11,7 @@ Format-only changes, no change of meaning:
 * relations keep the sheet's item indices.
 """
 
+import argparse
 import json
 from pathlib import Path
 
@@ -37,12 +38,16 @@ def convert_item(item):
 
 
 def main() -> None:
-    queries = json.loads(SOURCE.read_text(encoding="utf-8"))["queries"]
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--source", type=Path, default=SOURCE)
+    parser.add_argument("--target", type=Path, default=TARGET)
+    args = parser.parse_args()
+    queries = json.loads(args.source.read_text(encoding="utf-8"))["queries"]
     converted = []
     for query in queries:
         items = [convert_item(item) for item in query["items"]]
         relations = [dict(r) for r in query.get("relations") or []]
-        if query["id"] in DISJUNCTIONS:
+        if args.source == SOURCE and query["id"] in DISJUNCTIONS:
             indices, types = DISJUNCTIONS[query["id"]]
             merged = dict(items[indices[0]], item_type=types)
             keep = [i for i in range(len(items)) if i not in indices[1:]]
@@ -55,13 +60,13 @@ def main() -> None:
             "detection_id": query["detection_id"], "crop_path": query["crop_path"],
             "items": items, "relations": relations,
         })
-    TARGET.write_text(json.dumps({
+    args.target.write_text(json.dumps({
         "description": "Witness-style queries written by a person looking at held-out test crops, with gold "
                        "conditions written from the sentence before any system output was seen. "
                        "Converted from eval/human_queries.json by scripts/convert_human_queries.py.",
         "queries": converted,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"{len(converted)} queries, {sum(len(q['items']) for q in converted)} items -> {TARGET}")
+    print(f"{len(converted)} queries, {sum(len(q['items']) for q in converted)} items -> {args.target}")
 
 
 if __name__ == "__main__":
