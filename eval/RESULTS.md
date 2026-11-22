@@ -344,3 +344,26 @@ R@1: 전부 SQL 0.00, 전부 점수 + c_s + c_p 0.07, 최종 0.13(CLIP 동점 �
 - 원인: 일치율 c_p가 색 정확도와 단조 관계가 아니다(상의 색 0.86 / 0.56 / 0.94). c_p가 낮은 구간도 대부분 맞으므로
   보정하면 거의 상수가 되고, 상수 가중은 순위를 바꾸지 않는다. 종류는 어느 구간에서도 정확도가 낮다.
 - 결론: c_p 보정은 새 평가 세트에 "개선"으로 가져가지 않고 분석 행으로만 둔다.
+
+## Apparent gender / age-group cues (development, 2026-11-23)
+
+`scripts/evaluate_person_cues.py --sets dev test --oracle-person --clip`; gallery 250, 376 synthetic
+queries (seed 13), 361 of them get a person phrase ("40대쯤 남자였고, ...", own RNG, witness noise).
+Same clothing text with and without the phrase, so differences are paired.
+(A first run had a label-merge bug that dropped dev clothing labels; discarded.)
+
+VLM (qwen2.5vl:7b, 3-sample agreement) vs human labels on 188 crops:
+gender accuracy 0.76 (labeled male read as female 34 times); age group exact 0.36, within one group 0.96
+(mostly young_adult read as middle_aged, 79 of 182). Gender accuracy by c_p: 0.83 at agreement 1.0 vs 0.59 below;
+age shows no such relation (0.29 vs 0.37).
+
+| setting | clothing only R@5 | + person cue, VLM rows | + person cue, human labels (ceiling) |
+|---|---|---|---|
+| CLIP only | 0.176 | 0.202 (p = 0.08) | - |
+| all-score, no confidence | 0.261 | 0.269 (p = 0.79) | 0.447 (p < 0.001) |
+| all-score + c_s + c_p | 0.258 | 0.282 (p = 0.22) | 0.457 (p < 0.001) |
+| final (+ CLIP tiebreak) | 0.290 | 0.306 (p = 0.48) | 0.476 (p < 0.001) |
+
+Reading: the cue is very informative when read correctly (+0.19 R@5, median inspection 28 -> 7), but with the
+current VLM reading it gives only +0.01 to +0.03 (not significant).  The bottleneck is perception, especially age.
+The ceiling is optimistic: queries were generated from the same labels.

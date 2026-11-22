@@ -43,10 +43,14 @@ SETS = {
 FIELDS = (("gender", "apparent_gender"), ("age_group", "age_group"))
 
 
-def load_labels(files):
-    labels = {}
+def load_labels(files, labels=None):
+    """Merge label files per crop (a crop's fields may come from several files)."""
+
+    labels = {} if labels is None else labels
     for path in files:
         for key, value in json.loads(Path(path).read_text(encoding="utf-8"))["labels"].items():
+            if path == DEMOGRAPHIC:  # adds gender / age only; target set stays the clothing one
+                value = {k: v for k, v in value.items() if k in ("apparent_gender", "age_group")}
             labels.setdefault(Path(key).as_posix(), {}).update(value)
     return labels
 
@@ -112,7 +116,7 @@ def main() -> None:
         manifest, files = SETS[name]
         for entry in json.loads(Path(manifest).read_text(encoding="utf-8")):
             entries[int(entry["detection_id"])] = entry
-        labels.update(load_labels(files))
+        load_labels(files, labels)
     union = Path("artifacts/person_gallery_manifest.json")
     union.write_text(json.dumps(list(entries.values())), encoding="utf-8")
     gallery = Path("artifacts/person_gallery.db")
