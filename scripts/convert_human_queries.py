@@ -20,8 +20,14 @@ TARGET = Path("eval/human_graph_queries.json")
 ACCESSORY = {"bag", "hat", "shoes"}
 # query id -> (indices of items to merge, acceptable types)
 DISJUNCTIONS = {
-    "h24": ([0, 1], ["coat", "jacket"]),
-    "h20": ([1], ["cross_body_bag", "backpack", "bag"]),
+    "eval/human_queries.json": {
+        "h24": ([0, 1], ["coat", "jacket"]),
+        "h20": ([1], ["cross_body_bag", "backpack", "bag"]),
+    },
+    # "4~50대 또는 60대 이상": the second age group was entered in the gender row
+    "eval/human_queries_test2.json": {
+        "h22": ([1, 2], ["middle_aged", "older"]),
+    },
 }
 
 
@@ -47,8 +53,9 @@ def main() -> None:
     for query in queries:
         items = [convert_item(item) for item in query["items"]]
         relations = [dict(r) for r in query.get("relations") or []]
-        if args.source == SOURCE and query["id"] in DISJUNCTIONS:
-            indices, types = DISJUNCTIONS[query["id"]]
+        disjunctions = DISJUNCTIONS.get(args.source.as_posix(), {})
+        if query["id"] in disjunctions:
+            indices, types = disjunctions[query["id"]]
             merged = dict(items[indices[0]], item_type=types)
             keep = [i for i in range(len(items)) if i not in indices[1:]]
             items = [merged if i == indices[0] else items[i] for i in keep]

@@ -421,10 +421,13 @@ def _person_nodes(query: str, person: LLMPerson) -> "tuple[List[ItemNode], List[
         spans = clauses_mentioning(query, [cue.surface for cue in hits]) if hits else []
         if person.evidence and person.evidence in query:
             spans.append(person.evidence)
-        rule_certainty = min((analyze_span(span).certainty for span in spans), default=certainty)
+        analyses = [analyze_span(span) for span in spans]
+        rule_certainty = min((analysis.certainty for analysis in analyses), default=certainty)
+        # "여자는 아니고": the person schema has no polarity, so negation comes from the cue rules
+        polarity = "negative" if any(analysis.polarity == "negative" for analysis in analyses) else "positive"
         surface = hits[0].surface if hits else person.evidence
         node = dict(node_id=f"p_{category}", group="person", category=category, item_type=value,
-                    surface=surface, evidence=person.evidence, knowledge_certainty=1.0)
+                    surface=surface, evidence=person.evidence, knowledge_certainty=1.0, polarity=polarity)
         fused.append(ItemNode(**node, speaker_certainty=min(certainty, rule_certainty), notes=notes))
         if llm_value:
             llm_only.append(ItemNode(**node, speaker_certainty=CERTAINTY_VALUE[person.certainty]))

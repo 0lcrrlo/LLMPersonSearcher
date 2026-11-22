@@ -77,6 +77,12 @@ def test_parser_fills_person_from_lexicon_when_llm_misses_it():
     assert {item.category for item in trace.llm_only_graph.items} == {"outerwear"}
 
 
+def test_parser_reads_negated_gender_as_negative():
+    graph = OllamaGraphParser(client=FakeClient([_payload(items=[COAT])])).parse("여자는 아니고, 검은 코트")
+    node = next(item for item in graph.items if item.category == "gender")
+    assert (node.item_type, node.polarity) == ("female", "negative")
+
+
 def test_parser_without_person_words_adds_no_person_node():
     graph = OllamaGraphParser(client=FakeClient([_payload(items=[COAT])])).parse("검은 코트")
     assert [item.category for item in graph.items] == ["outerwear"]
