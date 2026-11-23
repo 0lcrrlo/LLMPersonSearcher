@@ -401,3 +401,18 @@ R@5 (median inspection):
 * Blending attribute and FashionSigLIP scores (a = 0.5) beats both: vs FashionSigLIP alone 43 gained / 26 lost,
   p = 0.053; vs current final 53 / 15, p < 0.001.  The structured attributes still add to a strong image-text model.
 * a was chosen from {0.2, 0.5} on this set; it is frozen for the test run.
+
+### Pedestrian-specific model: IRRA (CVPR 2023, CUHK-PEDES weights)
+
+IRRA's released CUHK-PEDES checkpoint, backbone only, loaded into open_clip ViT-B-16 at 384x128
+(`person_searcher.vision.irra`; no IRRA code executed, weights read with weights_only).
+
+| model | CLIP only | final, tiebreak | blend a=0.2 | blend a=0.5 |
+|---|---|---|---|---|
+| ViT-B/32 (current) | 0.202 | 0.306 | 0.311 | 0.290 |
+| FashionSigLIP | 0.346 | 0.309 | 0.340 | 0.391 |
+| **IRRA** | **0.391** (R@1 0.197) | 0.306 | 0.362 | **0.460** (R@1 0.202, median inspection 7) |
+
+* IRRA alone is the strongest baseline so far (vs FashionSigLIP alone 0.391 vs 0.346).
+* Attributes still add on top of it: IRRA + attribute blend a=0.5 vs IRRA alone, 54 gained / 28 lost, p = 0.005.
+* a = 0.5 was best for both strong models; frozen.

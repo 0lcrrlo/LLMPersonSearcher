@@ -23,7 +23,8 @@ from evaluate_real_search import add_person, build_gallery, clip_prompt, expecte
 from evaluate_test_set import metrics, paired  # noqa: E402
 
 from person_searcher.retrieval import ExecutorConfig, GraphSearchExecutor  # noqa: E402
-from person_searcher.vision.multimodal import EmbeddingCache, OpenCLIPEmbedder  # noqa: E402
+from person_searcher.vision.irra import make_embedder  # noqa: E402
+from person_searcher.vision.multimodal import EmbeddingCache  # noqa: E402
 from person_searcher.vision.reid import cosine_similarity  # noqa: E402
 
 
@@ -35,7 +36,7 @@ def parse_model(spec):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--database", type=Path, default=Path("artifacts/eval.db"))
-    parser.add_argument("--model", action="append", required=True, help="open_clip name:pretrained, or hf-hub:org/name:")
+    parser.add_argument("--model", action="append", required=True, help="open_clip name:pretrained, hf-hub:org/name:, or irra")
     parser.add_argument("--blend", type=float, action="append", default=[],
                         help="also run (1-a)*attribute + a*clip (min-max normalised) with this a")
     parser.add_argument("--output", type=Path, default=Path("artifacts/clip_models_dev.json"))
@@ -67,8 +68,8 @@ def main() -> None:
     cache = EmbeddingCache(gallery)
     cache.initialize()
     for spec in args.model:
-        model_name, pretrained = parse_model(spec)
-        embedder = OpenCLIPEmbedder(model_name=model_name, pretrained=pretrained, device="cpu")
+        model_name, pretrained = parse_model(spec) if spec != "irra" else ("irra", None)
+        embedder = make_embedder(model_name, device="cpu", pretrained=pretrained)
         images = {}
         for detection_id, crop_path in crops:
             vector = cache.get(Path(crop_path), embedder.cache_key)
