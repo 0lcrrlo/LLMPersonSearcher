@@ -383,3 +383,21 @@ No gain.  The table shows why: a "young_adult" reading means P(young_adult) = 0.
 the age reading carries almost no information, and calibration cannot add information.  Gender readings are
 informative (male read unanimously: P(male) = 0.81; female: P(female) = 0.85), and already used through c_p.
 Decision: the frozen design does not use the confusion table (simpler, same result).
+
+## Image-text model and how it is combined (development, 2026-11-23)
+
+`scripts/compare_clip_models.py`; gallery 250, 376 queries with the person phrase, VLM person rows.
+R@5 (median inspection):
+
+| model | CLIP only | final, CLIP as tiebreak | final, blend a=0.2 | final, blend a=0.5 |
+|---|---|---|---|---|
+| ViT-B/32 laion2b (current) | 0.202 (34.5) | 0.306 (24.5) | 0.311 (21) | 0.290 (24) |
+| Marqo FashionSigLIP | **0.346** (13) | 0.309 (23.5) | 0.340 (15) | **0.391** (9) |
+| ViT-B/16 DataComp | 0.189 | 0.301 | - | - |
+| ViT-L/14 DataComp | 0.213 | 0.303 | - | - |
+
+* A fashion-trained model, not a bigger general one, is what helps (B/16 and L/14 are no better than B/32).
+* FashionSigLIP alone beats the current final system.  As a tiebreak it is wasted (only orders exact ties).
+* Blending attribute and FashionSigLIP scores (a = 0.5) beats both: vs FashionSigLIP alone 43 gained / 26 lost,
+  p = 0.053; vs current final 53 / 15, p < 0.001.  The structured attributes still add to a strong image-text model.
+* a was chosen from {0.2, 0.5} on this set; it is frozen for the test run.

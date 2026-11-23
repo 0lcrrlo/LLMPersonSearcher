@@ -22,11 +22,14 @@ class OpenCLIPEmbedder(TextImageEmbedder):
     def __init__(
         self,
         model_name: str = "ViT-B-32",
-        pretrained: str = "laion2b_s34b_b79k",
+        pretrained: Optional[str] = "laion2b_s34b_b79k",
         device: str = "cpu",
     ) -> None:
         self.model_name = model_name
         self.pretrained = pretrained
+        # embedding-cache key; the default model keeps the historical key "openclip"
+        default = (model_name, pretrained) == ("ViT-B-32", "laion2b_s34b_b79k")
+        self.cache_key = "openclip" if default else f"openclip:{model_name}:{pretrained}"
         self.device = device
         self._model = None
         self._preprocess = None
@@ -134,8 +137,9 @@ def rank_multimodal(
     embedder: TextImageEmbedder,
     cache: EmbeddingCache,
     *,
-    model_name: str = "openclip",
+    model_name: Optional[str] = None,
 ) -> List[Dict[str, object]]:
+    model_name = model_name or getattr(embedder, "cache_key", "openclip")
     text_embedding = embedder.embed_text(text)
     ranked: List[Dict[str, object]] = []
     for candidate in candidates:
