@@ -19,6 +19,7 @@ import json
 import random
 import sqlite3
 import sys
+import zlib
 from contextlib import closing
 from pathlib import Path
 
@@ -26,7 +27,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evaluate_real_search import add_person, build_gallery, clip_prompt, expected_rank, generate  # noqa: E402
 from evaluate_test_set import metrics, paired  # noqa: E402
 
+from person_searcher.domain.vocabulary import AGE_GROUPS, GENDERS  # noqa: E402
 from person_searcher.retrieval import ExecutorConfig, GraphSearchExecutor  # noqa: E402
+from person_searcher.retrieval.calibration import ConfusionCalibration  # noqa: E402
 
 MODEL = "qwen2.5vl:7b"
 CLOTHING_SOURCES = (f"vlm:{MODEL}", f"vlm-cues:{MODEL}")
@@ -100,6 +103,29 @@ def add_oracle_rows(gallery, labels, key_to_id):
         connection.commit()
 
 
+def fold(key):
+    return zlib.crc32(key.encode("utf-8")) % 2
+
+
+def confusion_observations(database, labels):
+    """(field, VLM reading, raw c_p, human label, crop key) for labeled usable crops."""
+
+    with closing(sqlite3.connect(database)) as connection:
+        key_of = {i: Path(p).as_posix() for i, p in connection.execute("SELECT id, crop_path FROM person_detection")}
+        rows = connection.execute(
+            "SELECT detection_id, category, item_type, confidence FROM person_attribute WHERE source = ?",
+            (PERSON_SOURCE,)).fetchall()
+    label_field = dict(FIELDS)
+    out = []
+    for detection_id, category, value, raw in rows:
+        key = key_of.get(int(detection_id))
+        gold = labels.get(key)
+        if gold is None or gold.get("unusable") or not gold.get(label_field[category]):
+            continue
+        out.append((category, value, raw, gold[label_field[category]], key))
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--database", type=Path, default=Path("artifacts/eval.db"))
@@ -108,6 +134,8 @@ def main() -> None:
     parser.add_argument("--person-seed", type=int, default=29)
     parser.add_argument("--oracle-person", action="store_true")
     parser.add_argument("--clip", action="store_true", help="also run CLIP only and the CLIP tiebreak")
+    parser.add_argument("--calibrate-on", nargs="+", help="label sets for the confusion table (default: --sets, "
+                        "2-fold cross-fitted)")
     parser.add_argument("--output", type=Path, default=Path("artifacts/person_cues_dev.json"))
     args = parser.parse_args()
 
@@ -183,6 +211,38 @@ def main() -> None:
             report["per_query_ranks"][f"CLIP only | {query_set}"] = ranks
         settings["final: all-score + c_s + c_p + CLIP tiebreak"] = dict(soft, clip_mode="tiebreak")
 
+    # ---- confusion-calibrated person scoring (P(true | VLM reading)), cross-fitted when needed
+    calibrate_on = args.calibrate_on or args.sets
+    calib_labels = {}
+    for name in calibrate_on:
+        load_labels(SETS[name][1], calib_labels)
+    observations = confusion_observations(args.database, calib_labels)
+    cross_fit = bool(set(calibrate_on) & set(args.sets))
+    values = {"gender": GENDERS, "age_group": AGE_GROUPS}
+    if cross_fit:
+        confusions = {f: ConfusionCalibration.fit([o[:4] for o in observations if fold(o[4]) != f], values)
+                      for f in (0, 1)}
+    else:
+        whole = ConfusionCalibration.fit([o[:4] for o in observations], values)
+        confusions = {0: whole, 1: whole}
+    report["confusion"] = {"calibrate_on": calibrate_on, "cross_fit": cross_fit, "observations": len(observations),
+                           "table_fold0": confusions[0].to_dict()}
+    print(f"confusion table from {len(observations)} labeled readings ({calibrate_on}), cross-fit {cross_fit}")
+    for setting, config in settings.items():
+        if setting == "all-score, no confidence":
+            continue
+        uses_clip = config.get("clip_mode") == "tiebreak"
+        executors = {f: GraphSearchExecutor(
+            gallery, config=ExecutorConfig(attribute_source=sources["vlm person rows"],
+                                           perception_confusion=confusions[f], **config),
+            embedder=embedder if uses_clip else None, embedding_cache=cache if uses_clip else None) for f in (0, 1)}
+        name = f"{setting} | clothing+person | vlm person rows + confusion"
+        ranks = [expected_rank(executors[fold(q["key"])].search(q["graph"], limit=size).results, q["target"])
+                 for q in queries["clothing+person"]]
+        report["results"][name] = metrics(ranks, size)
+        report["per_query_ranks"][name] = ranks
+        print(f"done: confusion / {setting}", flush=True)
+
     for source_name, source in sources.items():
         for setting, config in settings.items():
             uses_clip = config.get("clip_mode") == "tiebreak"
@@ -202,6 +262,10 @@ def main() -> None:
         if "| clothing+person" in name:
             base = name.split(" | ")[0] + " | clothing"
             report["paired"][f"{name}  vs  clothing"] = paired(
+                report["per_query_ranks"][base], report["per_query_ranks"][name], size)
+        if name.endswith("+ confusion"):
+            base = name[: -len(" + confusion")]
+            report["paired"][f"{name}  vs  without confusion"] = paired(
                 report["per_query_ranks"][base], report["per_query_ranks"][name], size)
 
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

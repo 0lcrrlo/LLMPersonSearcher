@@ -354,7 +354,7 @@ Same clothing text with and without the phrase, so differences are paired.
 
 VLM (qwen2.5vl:7b, 3-sample agreement) vs human labels on 188 crops:
 gender accuracy 0.76 (labeled male read as female 34 times); age group exact 0.36, within one group 0.96
-(mostly young_adult read as middle_aged, 79 of 182). Gender accuracy by c_p: 0.83 at agreement 1.0 vs 0.59 below;
+(mostly people labeled middle_aged read as young_adult, 79 of 182; corrected 2026-11-23, the first note had the direction reversed). Gender accuracy by c_p: 0.83 at agreement 1.0 vs 0.59 below;
 age shows no such relation (0.29 vs 0.37).
 
 | setting | clothing only R@5 | + person cue, VLM rows | + person cue, human labels (ceiling) |
@@ -367,3 +367,19 @@ age shows no such relation (0.29 vs 0.37).
 Reading: the cue is very informative when read correctly (+0.19 R@5, median inspection 28 -> 7), but with the
 current VLM reading it gives only +0.01 to +0.03 (not significant).  The bottleneck is perception, especially age.
 The ceiling is optimistic: queries were generated from the same labels.
+
+### Confusion-calibrated person scoring (development, cross-fitted)
+
+Instead of c_p, score a person field by the posterior over true values given the VLM reading,
+m = sum_v P(true = v | read, agreement bin) * sim(query, v), estimated from the dev labels
+(Laplace, 2-fold cross-fit by crop; `ConfusionCalibration`, `--calibrate-on`).
+
+| setting (+ person cue, VLM rows) | c_p mixing | confusion posterior | paired |
+|---|---|---|---|
+| all-score + c_s + c_p | 0.282 | 0.287 | 18 gained / 16 lost, p = 0.86 |
+| final (+ CLIP tiebreak) | 0.306 | 0.301 | 15 / 17, p = 0.86 |
+
+No gain.  The table shows why: a "young_adult" reading means P(young_adult) = 0.35, P(middle_aged) = 0.50;
+the age reading carries almost no information, and calibration cannot add information.  Gender readings are
+informative (male read unanimously: P(male) = 0.81; female: P(female) = 0.85), and already used through c_p.
+Decision: the frozen design does not use the confusion table (simpler, same result).

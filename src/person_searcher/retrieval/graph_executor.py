@@ -87,6 +87,10 @@ class ExecutorConfig:
     # per-field calibrated c_p (person_searcher.retrieval.calibration.PerceptionCalibration);
     # used by the unknown_as_prior scorer, separately for colour and type.
     perception_calibration: Optional[object] = None
+    # posterior over true values for systematically confused categorical fields
+    # (person_searcher.retrieval.calibration.ConfusionCalibration, e.g. age group);
+    # replaces c_p mixing for the fields it covers.
+    perception_confusion: Optional[object] = None
 
     def filters_on_type(self) -> bool:
         return self.type_in_filter or self.legacy_all_hard
@@ -430,6 +434,12 @@ class GraphSearchExecutor:
                 if value is None:
                     parts.append(prior_value)
                     continue
+                if attribute == "item_type" and self.config.perception_confusion is not None:
+                    posterior = self.config.perception_confusion.posterior(str(row["category"]), value, raw)
+                    if posterior is not None:
+                        parts.append(sum(p * self.graph.type_similarity(item.item_type, true)
+                                         for true, p in posterior.items()))
+                        continue
                 match = (1.0 if value in item.colors else 0.0) if attribute == "color"                     else self.graph.type_similarity(item.item_type, value)
                 confidence = 1.0
                 if self.config.use_perception:

@@ -59,3 +59,66 @@ class PerceptionCalibration:
 
     def to_dict(self) -> Dict[str, Sequence[float]]:
         return dict(self.table)
+
+
+CONFUSION_BIN_EDGE = 0.9  # three-sample agreement: unanimous (x resolution) vs not
+
+
+@dataclass
+class ConfusionCalibration:
+    """P(true value | value the camera read, agreement bin) per categorical field.
+
+    For fields whose errors are *systematic* (the VLM reads most people in their
+    20s-30s as 40s-50s), a scalar confidence cannot help: it only says how often
+    a reading is right, not what the truth is when it is wrong.  The confusion
+    table gives the posterior over true values, and the executor scores
+
+        m = sum_v P(true = v | read, bin) * sim(query value, v)
+
+    Laplace smoothing (alpha per value); a (read, bin) cell with fewer than
+    ``min_count`` observations falls back to the read value over both bins.
+    """
+
+    values: Dict[str, List[str]] = field(default_factory=dict)  # field -> value order
+    table: Dict[str, Dict[str, List[float]]] = field(default_factory=dict)  # field -> "read|bin" -> probs
+
+    def posterior(self, field_name: str, read: Optional[str], raw: Optional[float]) -> Optional[Dict[str, float]]:
+        cells = self.table.get(field_name)
+        if cells is None or read is None:
+            return None
+        cell = cells.get(f"{read}|{_conf_bin(raw)}") or cells.get(f"{read}|*")
+        if cell is None:
+            return None
+        return dict(zip(self.values[field_name], cell))
+
+    @classmethod
+    def fit(cls, observations: Iterable[Tuple[str, str, Optional[float], str]],
+            values: Dict[str, Sequence[str]], alpha: float = 1.0, min_count: int = 10) -> "ConfusionCalibration":
+        """observations: (field, read value, raw c_p, true value)."""
+
+        counts: Dict[str, Dict[str, Dict[str, int]]] = {}
+        for field_name, read, raw, true in observations:
+            if field_name not in values or true not in values[field_name]:
+                continue
+            cells = counts.setdefault(field_name, {})
+            for cell in (f"{read}|{_conf_bin(raw)}", f"{read}|*"):
+                row = cells.setdefault(cell, {})
+                row[true] = row.get(true, 0) + 1
+        table: Dict[str, Dict[str, List[float]]] = {}
+        for field_name, cells in counts.items():
+            order = list(values[field_name])
+            out = {}
+            for cell, row in cells.items():
+                n = sum(row.values())
+                if not cell.endswith("|*") and n < min_count:
+                    continue
+                out[cell] = [round((row.get(v, 0) + alpha) / (n + alpha * len(order)), 4) for v in order]
+            table[field_name] = out
+        return cls({k: list(v) for k, v in values.items() if k in table}, table)
+
+    def to_dict(self) -> Dict[str, object]:
+        return {"values": self.values, "table": self.table}
+
+
+def _conf_bin(raw: Optional[float]) -> str:
+    return "hi" if raw is None or raw >= CONFUSION_BIN_EDGE else "lo"

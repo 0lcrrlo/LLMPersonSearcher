@@ -194,3 +194,25 @@ def test_old_database_is_migrated_to_allow_person_rows(tmp_path):
     with sqlite3.connect(db) as connection:
         rows = connection.execute("SELECT attribute_group, category FROM person_attribute ORDER BY id").fetchall()
     assert rows == [("clothing", "outerwear"), ("person", "gender")]
+
+
+def test_confusion_calibration_scores_by_posterior(tmp_path):
+    from person_searcher.retrieval.calibration import ConfusionCalibration
+
+    ages = ["young_adult", "middle_aged"]
+    # the camera says middle_aged for 8 young adults and 2 middle-aged people
+    observations = [("age_group", "middle_aged", 1.0, "young_adult")] * 8 + \
+                   [("age_group", "middle_aged", 1.0, "middle_aged")] * 2
+    confusion = ConfusionCalibration.fit(observations, {"age_group": ages}, min_count=5)
+    posterior = confusion.posterior("age_group", "middle_aged", 1.0)
+    assert posterior["young_adult"] == pytest.approx(9 / 12)
+    assert confusion.posterior("age_group", "teen", 1.0) is None  # unseen reading
+
+    db = tmp_path / "g.db"
+    _gallery(db)  # person 1 read middle_aged, person 2 read young_adult
+    graph = ConstraintGraph(items=[_node("p", "age_group", "young_adult")])
+    config = dict(hard_threshold=9.0, unknown_as_prior=True, perception_confusion=confusion)
+    executor = GraphSearchExecutor(db, config=ExecutorConfig(**config))
+    rows = executor._attributes_for([1])[1]
+    edge = executor.plan(graph)[0]
+    assert executor._expected_match(edge, rows) == pytest.approx(9 / 12 + 0.5 * 3 / 12)
