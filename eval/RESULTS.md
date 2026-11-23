@@ -416,3 +416,47 @@ IRRA's released CUHK-PEDES checkpoint, backbone only, loaded into open_clip ViT-
 * IRRA alone is the strongest baseline so far (vs FashionSigLIP alone 0.391 vs 0.346).
 * Attributes still add on top of it: IRRA + attribute blend a=0.5 vs IRRA alone, 54 gained / 28 lost, p = 0.005.
 * a = 0.5 was best for both strong models; frozen.
+
+## Second held-out test (test2, Validation split) - run once, 2026-11-23
+
+Frozen design and script committed before the run (075e1bd, `scripts/evaluate_test2.py`).
+Gallery 350 (dev + old test + test2), 87 test2 targets; 174 synthetic queries; 40 human queries written
+on test2 crops before any system output.  R@5 [95% CI], median inspection; paired tests are NEW vs row.
+
+| setting | synthetic R@5 | insp. | human R@5 | insp. |
+|---|---|---|---|---|
+| flat SQL (all-filter) | 0.034 | 350 | 0.050 | 350 |
+| ViT-B/32 only | 0.080 | 83.5 | 0.100 | 117 |
+| FashionSigLIP only | 0.207 | 51 | 0.175 | 33 |
+| IRRA only | 0.195 | 19 | 0.275 | 32 |
+| PREVIOUS frozen system (attributes + ViT-B/32 tiebreak) | 0.126 | 79.5 | 0.125 | 85.5 |
+| **NEW** (attributes + person cues + IRRA blend 0.5) | **0.276** [0.213, 0.345] | 24 | 0.225 [0.10, 0.375] | 33 |
+| NEW without person cues | 0.161 | 40.5 | 0.125 | 48.5 |
+| NEW with IRRA as tiebreak | 0.155 | 75.5 | 0.200 | 75.5 |
+| NEW attributes only | 0.149 | 76.5 | 0.175 | 75.5 |
+
+Paired (synthetic): NEW vs PREVIOUS 33/7, p < 0.001; vs IRRA only 25/11, p = 0.029 (mean inspection +5.6,
+p = 0.07); vs FashionSigLIP only 22/10, p = 0.050; vs without person cues 30/10, p = 0.002; vs tiebreak 24/3,
+p < 0.001; vs attributes only 26/4, p < 0.001; vs flat SQL 45/3, p < 0.001.
+Paired (human, n = 40): vs flat SQL 7/0, p = 0.016; vs PREVIOUS 4/0, p = 0.125 (inspection p = 0.047);
+vs IRRA only 2/4, p = 0.69; other differences not significant.
+
+Person readings on test2 (qwen2.5vl:7b vs labels): gender 0.65, age group exact 0.37 (within one 0.88).
+The person-cue gain therefore probably comes largely through the IRRA text ("a middle-aged man wearing ..."),
+which the ablation removes together with the attribute nodes; not separated in the frozen run.
+
+### Parser on the 40 test2 human queries (`parser_test2_human_*.json`)
+
+| view | item F1 | clothing items exact | person items exact | query exact (clothing only) | query exact (all) |
+|---|---|---|---|---|---|
+| fixed-schema LLM parser (legacy) | 0.21 | - | - | 0.00 | 0.00 |
+| flat (graph without polarity/band) | 0.84 | 0.65 | 0.54 | 0.25 | 0.225 |
+| graph, LLM only | 0.96 | 0.85 | 0.51 | 0.60 | 0.25 |
+| graph, asymmetric fusion (frozen) | 0.96 | 0.83 | 0.50 | 0.55 | 0.225 |
+| graph, symmetric fusion (previous) | 0.96 | 0.82 | 0.50 | 0.525 | 0.225 |
+
+* The graph reproduces (clothing query exact 0.25 -> 0.55-0.60).
+* Asymmetric fusion is not confirmed: slightly above symmetric, still below the LLM alone.
+* Person conditions are the main new error: 17 of 23 person errors are the band (the LLM marks plain
+  "40대 남자였고" as probable, copying the hedged few-shot example) and 4 are negations
+  ("여자 아니예요" read as gender = female positive, or rewritten as male).  Observed on test; not fixed.
