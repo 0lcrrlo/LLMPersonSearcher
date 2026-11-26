@@ -460,3 +460,39 @@ which the ablation removes together with the attribute nodes; not separated in t
 * Person conditions are the main new error: 17 of 23 person errors are the band (the LLM marks plain
   "40대 남자였고" as probable, copying the hedged few-shot example) and 4 are negations
   ("여자 아니예요" read as gender = female positive, or rewritten as male).  Observed on test; not fixed.
+
+## Post-hoc analyses of the test2 run (2026-11-26, after mentor review; `scripts/posthoc_test2.py`)
+
+Frozen design and reported numbers unchanged; everything below is post hoc.
+
+**Person-level reanalysis.** The 174 synthetic queries are 2 per person (87 persons), not independent.
+Cluster bootstrap over persons (10000) and exact sign test over persons whose mean R@5 hit differs:
+
+| synthetic, NEW vs | R@5 diff [95% CI] | persons better/worse | sign p | cluster-bootstrap p |
+|---|---|---|---|---|
+| IRRA only | +0.08 [0.00, 0.16] | 18 / 8 | 0.076 | 0.063 |
+| attributes only | +0.13 [0.06, 0.20] | 18 / 3 | 0.002 | < 0.001 |
+| without person cues | +0.11 [0.03, 0.20] | 21 / 8 | 0.024 | 0.010 |
+| flat SQL | +0.24 [0.16, 0.33] | 27 / 1 | < 0.001 | < 0.001 |
+| FashionSigLIP only | +0.07 [-0.01, 0.15] | 14 / 7 | 0.19 | 0.078 |
+
+NEW R@5 person-level CI: 0.28 [0.20, 0.36].  The gain over IRRA alone is **not significant** at the
+person level (query-level McNemar p = 0.029 ignored the pairing).  Human queries: 40 distinct persons, so
+query level = person level.
+
+**c_s / c_p ablation on test2.** R@5 (mean inspection): full 0.276 (54.4); without c_s 0.276 (53.5);
+without c_p 0.287 (58.1); without both 0.287 (57.1).  Human: 0.225 / 0.225 / 0.200 / 0.200.  No effect,
+as on the first test set.
+
+**Misreading check.** Synthetic queries where IRRA only is in the top 5 and NEW is not: 10 of 11 have a
+queried attribute of the target misread by the VLM (gender 9, age 5, colours 3); where NEW only is in the
+top 5: 11 of 25 (44%); the rest: 83 of 138 (60%).
+
+**Corrections found while answering the review.**
+* Dev black lower-body share: 68/106 = 64% counts 10 people without a lower-body colour label; among the
+  96 labelled it is 71% (= the majority baseline). Same data, different denominators.
+* The 17.9 is the mean, over the 106 dev people, of the number of dev people (self included) sharing
+  the labelled (upper colour, lower colour); the R@5 ceiling is mean(min(1, 5 / group size)).
+* Person-condition parse errors (fused, 46 matched of 54 gold): 17 band, 4 negation lost (read positive),
+  2 negated gender rewritten as the other value ("남자 아닙니다" -> female positive, "여자는 아니고" ->
+  male negative); 8 gold conditions not produced (5 "모르겠어요", 3 extra disjunct/negated age groups).
