@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-person-searcher"
-version = "0.1.0"
-description = "Natural-language person search over annotated CCTV frames"
+version = "1.0.0"
+description = "LLM-based person search over CCTV crops from Korean witness text and image queries"
 requires-python = ">=3.10"
 dependencies = [
     "pydantic>=2.7,<3",
@@ -17,9 +17,16 @@ ollama = ["ollama>=0.3"]
 yolo = ["ultralytics>=8.3"]
 clip = ["open-clip-torch>=2.24"]
 dev = ["pytest>=8.0"]
+demo = ["ollama>=0.3", "open-clip-torch>=2.24", "torchvision", "ultralytics>=8.3"]
+
+[project.scripts]
+person-searcher-demo = "person_searcher.app.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"person_searcher.app" = ["static/*.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
