@@ -1,0 +1,1678 @@
+{
+  "description": "Witness-style queries written by a person looking at held-out test crops, with gold conditions written from the sentence before any system output was seen. Converted from eval/human_queries.json by scripts/convert_human_queries.py.",
+  "queries": [
+    {
+      "id": "h1",
+      "split": "human",
+      "type": "plain",
+      "query": "갈색 겉옷에 하얀 에코백과 노란 백팩 들고 있었어요.",
+      "detection_id": 6,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2248322/5082_0.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "brown"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "tote_bag"
+          ],
+          "colors": [
+            "white"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "backpack"
+          ],
+          "colors": [
+            "yellow"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h2",
+      "split": "human",
+      "type": "hedged",
+      "query": "아마 어두운 긴 상의였던 것 같아요. 검정색인가? 남색인가?",
+      "detection_id": 7,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2248322/5082_1.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "black",
+            "navy"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h3",
+      "split": "human",
+      "type": "negation",
+      "query": "일단 가방을 매진 않았고요. 옷이 너무 평범한 검은색이었어서 종류는 기억 안 나요.",
+      "detection_id": 11,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2248377/2_2.jpg",
+      "items": [
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [],
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            ""
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            ""
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h4",
+      "split": "human",
+      "type": "complex",
+      "query": "일단 겉옷이 그냥 자켓같은 건데, 초록색인가 노란색인가 그랬고요, 검정 크로스백을 매고 있었어요. 모자같은 건 없었고요.",
+      "detection_id": 15,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2248424/3744_0.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "green",
+            "yellow"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "cross_body_bag"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "hat"
+          ],
+          "item_type": [
+            "hat"
+          ],
+          "colors": [],
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h5",
+      "split": "human",
+      "type": "plain",
+      "query": "빨간 무늬 있는 티셔츠랑 검은 바지 입고, 검은 숄더백 매고 있었어요.",
+      "detection_id": 22,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2248448/3223_2.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "red"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "tote_bag"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h6",
+      "split": "human",
+      "type": "hedged",
+      "query": "조금 긴 갈색인지 회색인지 자켓을 입고 있었어요. 아마 바지는 검은 색인 것 같아요.",
+      "detection_id": 24,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2248467/5743_0.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "brown",
+            "gray"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h7",
+      "split": "human",
+      "type": "negation",
+      "query": "가방이나 모자같은 건 없었어요. 옷은 다 검은색이고, 신발의 색은 기억 안 나요.",
+      "detection_id": 56,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2249146/3961_2.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            ""
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            ""
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [],
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "hat"
+          ],
+          "item_type": [
+            "hat"
+          ],
+          "colors": [],
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "shoes"
+          ],
+          "item_type": [
+            "shoes"
+          ],
+          "colors": [],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h8",
+      "split": "human",
+      "type": "complex",
+      "query": "긴 검정 코드에 검은 바지였어요. 아마 신발도 검은 색일 걸요.",
+      "detection_id": 113,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/3030254/4219_1.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "coat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "shoes"
+          ],
+          "item_type": [
+            "shoes"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h9",
+      "split": "human",
+      "type": "plain",
+      "query": "갈색 점퍼 겉옷을 입었어요.",
+      "detection_id": 124,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2112811/4650_1.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "brown"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h10",
+      "split": "human",
+      "type": "hedged",
+      "query": "아마 검정색 패딩인 것 같아요.",
+      "detection_id": 127,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2112811/4690_2.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "padded_coat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h11",
+      "split": "human",
+      "type": "negation",
+      "query": "검은색 자켓말고는 기억 안 나요.",
+      "detection_id": 145,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2112910/4204_1.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h12",
+      "split": "human",
+      "type": "complex",
+      "query": "파란색 자켓과 남색인가 검은색인가 청바지같은 걸 입었어요. 검은 모자 있었던 것 같아요.",
+      "detection_id": 179,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2113203/3982_2.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "blue"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "jeans"
+          ],
+          "colors": [
+            "navy",
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "hat"
+          ],
+          "item_type": [
+            "hat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h13",
+      "split": "human",
+      "type": "plain",
+      "query": "파란색 자켓에 안에는 흰색 티셔츠, 파란색 청바지였어요. 검은 모자도 썼었어요.",
+      "detection_id": 182,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2113219/3894_3.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "blue"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "white"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "jeans"
+          ],
+          "colors": [
+            "blue"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "hat"
+          ],
+          "item_type": [
+            "hat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": [
+        {
+          "outer": 0,
+          "inner": 1
+        }
+      ]
+    },
+    {
+      "id": "h14",
+      "split": "human",
+      "type": "hedged",
+      "query": "아마 청청느낌으로 상하의 모두 파란 자켓 파란 바지였어요.",
+      "detection_id": 183,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2113219/3933_2.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "blue"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "blue"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h15",
+      "split": "human",
+      "type": "negation",
+      "query": "가방은 안 맸어요.",
+      "detection_id": 184,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2113219/3933_3.jpg",
+      "items": [
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [],
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h16",
+      "split": "human",
+      "type": "complex",
+      "query": "상의 색은 기억 안 나고요. 신발이 빨간색인 건 확실히 튀었어요. 검은색인가? 큰 가방도 있었을 거예요.",
+      "detection_id": 205,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2113373/4106_2.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            ""
+          ],
+          "colors": [],
+          "polarity": "unknown",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "shoes"
+          ],
+          "item_type": [
+            "shoes"
+          ],
+          "colors": [
+            "red"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h17",
+      "split": "human",
+      "type": "plain",
+      "query": "검은 패딩에 검은 바지, 빨간 신발이었어요.",
+      "detection_id": 208,
+      "crop_path": "artifacts/eval_crops/training/개집표기 무단진입/2113373/4225_2.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "padded_coat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "shoes"
+          ],
+          "item_type": [
+            "shoes"
+          ],
+          "colors": [
+            "red"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h18",
+      "split": "human",
+      "type": "hedged",
+      "query": "아마 흰색 조끼 패딩있었나? 그리고 회색 티셔츠도 있었던 것 같아요.",
+      "detection_id": 221,
+      "crop_path": "artifacts/eval_crops/training/배회/2232759/2902_0.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "padded_coat"
+          ],
+          "colors": [
+            "white"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "gray"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h19",
+      "split": "human",
+      "type": "negation",
+      "query": "가방은 안 멧어요. 별로 기억 안 나요.",
+      "detection_id": 234,
+      "crop_path": "artifacts/eval_crops/training/배회/2660905/4433_1.jpg",
+      "items": [
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [],
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h20",
+      "split": "human",
+      "type": "complex",
+      "query": "상의는 검은색 티셔츠만 있었고, 크로스백 아니면 백팩 검은 가방을 멨어요.",
+      "detection_id": 258,
+      "crop_path": "artifacts/eval_crops/training/배회/2662083/3891_1.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "cross_body_bag",
+            "backpack",
+            "bag"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h21",
+      "split": "human",
+      "type": "plain",
+      "query": "파란색 자켓에 회색 바지였어요.",
+      "detection_id": 273,
+      "crop_path": "artifacts/eval_crops/training/배회/2091334/4590_1.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "blue"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "gray"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h22",
+      "split": "human",
+      "type": "hedged",
+      "query": "아마 파란색 자켓에 회색 바지였을 것이예요.",
+      "detection_id": 274,
+      "crop_path": "artifacts/eval_crops/training/배회/2091346/4624_1.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "blue"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "gray"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h23",
+      "split": "human",
+      "type": "negation",
+      "query": "검정 티셔츠는 아니었어요. 바지는 무슨 바지인지 기억 안 나요.",
+      "detection_id": 288,
+      "crop_path": "artifacts/eval_crops/training/유기/2232728/3468_0.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            ""
+          ],
+          "colors": [],
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h24",
+      "split": "human",
+      "type": "complex",
+      "query": "베이지색 겉옷이였는데, 코트나 재킷일 거예요.",
+      "detection_id": 301,
+      "crop_path": "artifacts/eval_crops/training/유기/2233531/4078_1.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "coat",
+            "jacket"
+          ],
+          "colors": [
+            "beige"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h25",
+      "split": "human",
+      "type": "plain",
+      "query": "회색 재킷에 검은 프린트 티셔츠, 검은 바지였어요.",
+      "detection_id": 305,
+      "crop_path": "artifacts/eval_crops/training/유기/2233727/7800_2.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "gray"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h26",
+      "split": "human",
+      "type": "hedged",
+      "query": "아마 주황색인지, 초록색인지 바람막이었을 거예요.",
+      "detection_id": 306,
+      "crop_path": "artifacts/eval_crops/training/유기/2233727/7800_3.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "anorak"
+          ],
+          "colors": [
+            "orange",
+            "green"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h27",
+      "split": "human",
+      "type": "negation",
+      "query": "가방은 안 멨어요. 검은색 티셔츠 옷이었어요.",
+      "detection_id": 319,
+      "crop_path": "artifacts/eval_crops/training/유기/3094714/3954_1.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [],
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h28",
+      "split": "human",
+      "type": "complex",
+      "query": "검은 코트와 검은 바지와 검은 신발이었어요. 아마 가방도 있을 걸요?",
+      "detection_id": 320,
+      "crop_path": "artifacts/eval_crops/training/유기/3094714/3954_2.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "coat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "shoes"
+          ],
+          "item_type": [
+            "shoes"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h29",
+      "split": "human",
+      "type": "plain",
+      "query": "갈색 코트에 검은 치마, 검은 스타킹이었어요. 갈색 백팩도 있었어요.",
+      "detection_id": 321,
+      "crop_path": "artifacts/eval_crops/training/유기/3094714/3954_3.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "coat"
+          ],
+          "colors": [
+            "brown"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "skirt"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "backpack"
+          ],
+          "colors": [
+            "brown"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "leggings"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h30",
+      "split": "human",
+      "type": "hedged",
+      "query": "검은 티셔츠를 입고 검은 가방을 메셨던 것 같아요.",
+      "detection_id": 351,
+      "crop_path": "artifacts/eval_crops/training/유기/3114414/3907_1.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h31",
+      "split": "human",
+      "type": "negation",
+      "query": "검은 패팅 외에는 기억 안 나요.",
+      "detection_id": 357,
+      "crop_path": "artifacts/eval_crops/training/유기/3114519/3827_3.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "padded_coat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h32",
+      "split": "human",
+      "type": "complex",
+      "query": "검은 패팅 안에 초록색 옷을 겹쳐 입었어요. 신발은 큰 갈색 신발이예요. 모자도 썼을 걸요?",
+      "detection_id": 486,
+      "crop_path": "artifacts/eval_crops/training/유기/3117685/2890_1.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "padded_coat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "green"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "shoes"
+          ],
+          "item_type": [
+            "shoes"
+          ],
+          "colors": [
+            "brown"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "hat"
+          ],
+          "item_type": [
+            "hat"
+          ],
+          "colors": [],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": [
+        {
+          "outer": 0,
+          "inner": 1
+        }
+      ]
+    },
+    {
+      "id": "h33",
+      "split": "human",
+      "type": "plain",
+      "query": "검은 티셔츠에 검은 바지고, 흰색 신발이었어요.",
+      "detection_id": 498,
+      "crop_path": "artifacts/eval_crops/training/유기/3117713/3118_0.jpg",
+      "items": [
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "shoes"
+          ],
+          "item_type": [
+            "shoes"
+          ],
+          "colors": [
+            "white"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h34",
+      "split": "human",
+      "type": "hedged",
+      "query": "아마 검은색 코트였고, 검은 숄더백을 갖고 다녔을 거예요.",
+      "detection_id": 499,
+      "crop_path": "artifacts/eval_crops/training/유기/3117713/3217_0.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "coat"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "tote_bag"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h35",
+      "split": "human",
+      "type": "negation",
+      "query": "상하의 다 검은색이었고 자세하게 기억 안 나요.",
+      "detection_id": 511,
+      "crop_path": "artifacts/eval_crops/training/유기/3117737/3460_1.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            ""
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h36",
+      "split": "human",
+      "type": "complex",
+      "query": "초록색 자켓에 검은색 백팩을 하고 있었어요. 바지는 무슨 색인지 기억 안 나요.",
+      "detection_id": 524,
+      "crop_path": "artifacts/eval_crops/training/유기/3117826/2771_3.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "green"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "backpack"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h37",
+      "split": "human",
+      "type": "plain",
+      "query": "갈색 코트에 검은 신발이었어요.",
+      "detection_id": 525,
+      "crop_path": "artifacts/eval_crops/training/유기/3117826/2771_4.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "coat"
+          ],
+          "colors": [
+            "brown"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "shoes"
+          ],
+          "item_type": [
+            "shoes"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h38",
+      "split": "human",
+      "type": "hedged",
+      "query": "아마 파란 조끼에 검은 티셔츠였을 거예요. 바지는 검정이고요.",
+      "detection_id": 535,
+      "crop_path": "artifacts/eval_crops/training/유기/3118069/3059_2.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "blue"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "t_shirt"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "lower_body"
+          ],
+          "item_type": [
+            "pants"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": [
+        {
+          "outer": 0,
+          "inner": 1
+        }
+      ]
+    },
+    {
+      "id": "h39",
+      "split": "human",
+      "type": "negation",
+      "query": "가방은 안 멨고요, 상의는 있는데 종류를 몰라요. 대체로 검정색이었어요.",
+      "detection_id": 559,
+      "crop_path": "artifacts/eval_crops/training/유기/3119626/2907_1.jpg",
+      "items": [
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "bag"
+          ],
+          "colors": [],
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            ""
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h40",
+      "split": "human",
+      "type": "complex",
+      "query": "검은 재킷 안에 빨간 체크무늬 셔츠를 입었어요. 모자는 기억 안 나요. 가방은 아마 갈색 숄더백일 거예요.",
+      "detection_id": 563,
+      "crop_path": "artifacts/eval_crops/training/유기/3119809/4283_2.jpg",
+      "items": [
+        {
+          "category": [
+            "outerwear"
+          ],
+          "item_type": [
+            "jacket"
+          ],
+          "colors": [
+            "black"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "upper_body"
+          ],
+          "item_type": [
+            "shirt"
+          ],
+          "colors": [
+            "red"
+          ],
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": [
+            "hat"
+          ],
+          "item_type": [
+            "hat"
+          ],
+          "colors": [],
+          "polarity": "unknown",
+          "band": "soft"
+        },
+        {
+          "category": [
+            "bag"
+          ],
+          "item_type": [
+            "tote_bag"
+          ],
+          "colors": [
+            "brown"
+          ],
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": [
+        {
+          "outer": 0,
+          "inner": 1
+        }
+      ]
+    }
+  ]
+}

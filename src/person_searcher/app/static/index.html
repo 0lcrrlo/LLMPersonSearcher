@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCTV 인물 검색 데모</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1f2937; --muted: #6b7280; --line: #d9dde3;
+    --accent: #1d4e89; --accent-soft: #eaf1fb; --neg: #c0392b; --unk: #9ca3af; --good: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.5 "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px;
+           display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header span { color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 20px; padding: 20px 24px; max-width: 1500px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 14px; background: var(--bg); padding: 4px; border-radius: 8px; }
+  .tabs button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 6px; cursor: pointer;
+                 font: inherit; color: var(--muted); }
+  .tabs button.on { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px #0001; }
+  label.title { display: block; font-weight: 600; margin: 12px 0 6px; }
+  textarea { width: 100%; min-height: 96px; padding: 10px; border: 1px solid var(--line); border-radius: 8px;
+             font: inherit; resize: vertical; }
+  .examples { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .examples button { text-align: left; border: 0; background: none; color: var(--accent); cursor: pointer;
+                     padding: 2px 0; font: inherit; font-size: 12.5px; }
+  .modes { display: grid; gap: 6px; }
+  .modes label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .run { width: 100%; margin-top: 14px; padding: 10px; border: 0; border-radius: 8px; background: var(--accent);
+         color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .run.secondary { background: var(--panel); color: var(--accent); border: 1px solid var(--accent); margin-top: 8px; }
+  .run:disabled { opacity: .5; cursor: progress; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .drop { border: 1.5px dashed var(--line); border-radius: 8px; padding: 14px; text-align: center; color: var(--muted);
+          cursor: pointer; }
+  .drop img { max-height: 180px; max-width: 100%; display: block; margin: 0 auto; }
+  .picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; max-height: 220px;
+            overflow-y: auto; }
+  .picker img { width: 100%; aspect-ratio: 1/2; object-fit: cover; border-radius: 4px; cursor: pointer;
+                border: 2px solid transparent; }
+  .picker img.on { border-color: var(--accent); }
+  .status { min-height: 22px; color: var(--muted); margin-bottom: 10px; }
+  .status.error { color: var(--neg); }
+  .graph { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chip { border: 1.5px solid var(--accent); border-radius: 14px; padding: 2px 10px; font-size: 13px; background: #fff; }
+  .chip.hedged { border-style: dashed; }
+  .chip.negative { border-color: var(--neg); color: var(--neg); }
+  .chip.unknown { border-color: var(--unk); color: var(--muted); border-style: dotted; }
+  .chip small { color: var(--muted); margin-left: 4px; }
+  .legend { color: var(--muted); font-size: 12px; }
+  .prompt { font-style: italic; color: var(--muted); font-size: 13px; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0 14px; font-size: 13px; }
+  .stats b { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+          display: flex; flex-direction: column; }
+  .card .img { position: relative; background: #111; }
+  .card img { width: 100%; aspect-ratio: 1/2; object-fit: contain; display: block; }
+  .rank { position: absolute; top: 6px; left: 6px; background: var(--accent); color: #fff; border-radius: 10px;
+          padding: 0 8px; font-weight: 600; font-size: 12px; }
+  .card .body { padding: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .bar { height: 5px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .reads { color: var(--muted); }
+  .card button { margin-top: auto; border: 1px solid var(--line); background: var(--bg); border-radius: 6px;
+                 padding: 4px; cursor: pointer; font: inherit; font-size: 12px; }
+  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .compare .col h3 { font-size: 14px; margin: 0 0 4px; }
+  .compare .col .meta { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .compare .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .compare .thumbs img { width: 100%; aspect-ratio: 1/2; object-fit: cover; border-radius: 4px; background: #111; }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+  .hidden { display: none; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LLM 기반 자연어·이미지 질의 CCTV 인물 검색</h1>
+  <span id="gallery-info">갤러리 불러오는 중…</span>
+</header>
+<main>
+  <section class="panel">
+    <div class="tabs">
+      <button id="tab-text" class="on">목격자 진술로 찾기</button>
+      <button id="tab-image">사진으로 찾기</button>
+    </div>
+
+    <div id="pane-text">
+      <label class="title" for="query">목격자 진술</label>
+      <textarea id="query" placeholder="예: 40대쯤 남자였고, 아마 검은 패딩이었던 것 같아요. 가방은 안 멨어요."></textarea>
+      <div class="examples" id="examples"></div>
+      <label class="title">검색 방식</label>
+      <div class="modes" id="modes"></div>
+      <button class="run" id="run-text">검색</button>
+      <button class="run secondary" id="run-compare">4가지 방식 비교</button>
+      <p class="hint">질의 해석에 CPU 기준 수십 초가 걸릴 수 있습니다. 같은 질의는 한 번만 해석합니다.</p>
+    </div>
+
+    <div id="pane-image" class="hidden">
+      <label class="title">찾을 사람의 사진</label>
+      <div class="drop" id="drop">사진을 끌어 놓거나 눌러서 선택<br><small>전체 화면 사진이면 YOLO로 인물을 잘라 씁니다</small></div>
+      <input type="file" id="file" accept="image/*" class="hidden">
+      <label class="title">또는 갤러리에서 고르기</label>
+      <div class="picker" id="picker"></div>
+      <label class="title" for="image-query">진술 함께 쓰기 (선택)</label>
+      <textarea id="image-query" style="min-height:60px" placeholder="예: 가방은 안 멨어요"></textarea>
+      <button class="run" id="run-image">사진으로 검색</button>
+      <p class="hint">사진 검색은 IRRA 이미지 임베딩의 유사도로 순위를 매깁니다. 진술을 함께 쓰면 두 점수를 0.5씩 결합합니다(논문 평가에는 포함되지 않은 데모 기능).</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="status" id="status">질의를 입력하고 검색을 누르세요.</div>
+    <div id="interpretation" class="panel hidden" style="margin-bottom:14px">
+      <h2>질의 해석 (제약 그래프)</h2>
+      <div class="graph" id="graph"></div>
+      <div class="legend">실선 단정 · 점선 추측 (숫자는 확신도 c_s) · <span style="color:var(--neg)">빨강 없음</span> · 회색 점선 기억 안 남(제외)</div>
+      <div class="prompt" id="prompt"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="grid" id="results"></div>
+    <div class="compare hidden" id="compare"></div>
+  </section>
+</main>
+
+<script>
+const KO = {
+  color: { black: "검정", navy: "남색", gray: "회색", white: "흰색", blue: "파랑", brown: "갈색", beige: "베이지",
+           green: "초록", red: "빨강", yellow: "노랑", purple: "보라", pink: "분홍", orange: "주황", khaki: "카키" },
+  category: { outerwear: "겉옷", upper_body: "상의", lower_body: "하의", bag: "가방", shoes: "신발", hat: "모자",
+              gender: "성별", age_group: "연령대", upper_pattern: "무늬" },
+  type: { t_shirt: "티셔츠", shirt: "셔츠", hoodie: "후드티", sweater: "스웨터", dress: "원피스", jacket: "재킷",
+          coat: "코트", padded_coat: "패딩", anorak: "아노락", pants: "바지", jeans: "청바지", leggings: "레깅스",
+          shorts: "반바지", skirt: "치마", bag: "가방", hat: "모자", backpack: "백팩", cross_body_bag: "크로스백", tote_bag: "토트백",
+          female: "여성", male: "남성", child: "어린이", teen: "10대", young_adult: "20~30대",
+          middle_aged: "40~50대", older: "60대 이상", solid: "무지", shoes: "신발", sneakers: "운동화" },
+};
+const ko = (table, v) => (v && KO[table][v]) || (v ? v.replace(/_/g, " ") : "");
+const EXAMPLES = [
+  "40대쯤 남자 같았고, 아마 검은색 패딩이었던 것 같아요. 가방은 안 멨어요.",
+  "20~30대 여자였고 베이지색 코트에 청바지를 입었어요. 신발은 기억 안 나요.",
+  "남색인지 검정인지 헷갈리는데 롱패딩이었고, 백팩을 멨어요.",
+];
+const $ = (id) => document.getElementById(id);
+let modes = {}, pickedId = null, uploaded = null;
+
+function setStatus(text, error = false) { $("status").textContent = text; $("status").className = "status" + (error ? " error" : ""); }
+function busy(on) { document.querySelectorAll(".run").forEach(b => b.disabled = on); }
+
+async function post(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function chipText(node) {
+  if (node.category === "gender" || node.category === "age_group") return ko("type", node.item_type);
+  const colors = node.colors.map(c => ko("color", c)).join("/");
+  const what = ko("type", node.item_type) || ko("category", node.category);
+  return [what, colors].filter(Boolean).join(" · ");
+}
+
+function renderGraph(nodes, prompt) {
+  const box = $("interpretation");
+  if (!nodes || !nodes.length) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  $("graph").innerHTML = "";
+  for (const n of nodes) {
+    const el = document.createElement("span");
+    el.className = "chip" + (n.polarity === "negative" ? " negative" : n.polarity === "unknown" ? " unknown" :
+                              n.c_s < 0.8 ? " hedged" : "");
+    const suffix = n.polarity === "negative" ? " · 없음" : n.polarity === "unknown" ? " · 모름" : "";
+    el.textContent = chipText(n) + suffix;
+    if (n.polarity === "positive") { const s = document.createElement("small"); s.textContent = n.c_s.toFixed(2); el.appendChild(s); }
+    el.title = n.surface || "";
+    $("graph").appendChild(el);
+  }
+  $("prompt").textContent = prompt ? `IRRA 입력 문장: "${prompt}"` : "";
+}
+
+function readingText(reads) {
+  const by = {};
+  for (const r of reads) by[r.category] = r;
+  const parts = [];
+  for (const cat of ["gender", "age_group", "outerwear", "upper_body", "lower_body", "bag"]) {
+    const r = by[cat]; if (!r) continue;
+    if (cat === "gender" || cat === "age_group") parts.push(ko("type", r.item_type));
+    else parts.push([ko("color", r.color), ko("type", r.item_type) || ko("category", cat)].filter(Boolean).join(" "));
+  }
+  return parts.join(", ");
+}
+
+function card(row, index) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const score = Math.max(0, Math.min(1, row.score));
+  const extra = [];
+  if (row.attribute_score != null) extra.push(`속성 ${row.attribute_score.toFixed(2)}`);
+  if (row.irra_similarity != null) extra.push(`IRRA ${row.irra_similarity.toFixed(3)}`);
+  if (row.image_similarity != null) extra.push(`사진 ${row.image_similarity.toFixed(3)}`);
+  el.innerHTML = `<div class="img"><img loading="lazy" src="/crop/${row.id}" alt="후보 ${index + 1}"><span class="rank">${index + 1}</span></div>
+    <div class="body"><div><b>${row.score.toFixed(3)}</b> <span class="reads">#${row.id}</span></div>
+    <div class="bar"><i style="width:${(score * 100).toFixed(0)}%"></i></div>
+    <div class="reads">${extra.join(" · ")}</div>
+    <div class="reads" title="VLM 판독">VLM: ${readingText(row.readings) || "-"}</div>
+    <button data-id="${row.id}">이 사람으로 다시 찾기</button></div>`;
+  el.querySelector("button").onclick = () => searchByDetection(row.id);
+  return el;
+}
+
+function renderResults(data, label) {
+  $("compare").classList.add("hidden");
+  $("results").classList.remove("hidden");
+  renderGraph(data.graph, data.irra_prompt);
+  const dropped = data.gallery_size - data.candidate_count;
+  $("stats").innerHTML = `<span>${label}</span><span>소요 <b>${(data.elapsed_ms / 1000).toFixed(1)}</b>초</span>
+    <span>남은 후보 <b>${data.candidate_count}</b> / ${data.gallery_size}명${dropped > 0 ? ` <span style="color:var(--neg)">(${dropped}명 제외됨)</span>` : ""}</span>`;
+  $("results").innerHTML = "";
+  if (!data.results.length) { $("results").innerHTML = `<div class="empty">조건을 모두 만족하는 후보가 없습니다. 필터 방식에서는 정답도 함께 사라질 수 있습니다.</div>`; return; }
+  data.results.forEach((row, i) => $("results").appendChild(card(row, i)));
+}
+
+async function searchText() {
+  const query = $("query").value.trim();
+  if (!query) return setStatus("질의를 입력하세요.", true);
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  busy(true); setStatus("질의를 해석하고 검색하는 중…");
+  try {
+    const data = await post("/api/search", { query, mode, limit: 12 });
+    renderResults(data, modes[mode]); setStatus("완료");
+  } catch (e) { setStatus("오류: " + e.message, true); } finally { busy(false); }
+}
+
+async function compareModes() {
+  const query = $("query").value.trim();
+  if (!query) return setStatus("질의를 입력하세요.", true);
+  busy(true);
+  const box = $("compare"); box.innerHTML = ""; box.classList.remove("hidden");
+  $("results").classList.add("hidden"); $("stats").innerHTML = "";
+  try {
+    for (const [mode, name] of Object.entries(modes)) {
+      setStatus(`${name} 검색 중…`);
+      const data = await post("/api/search", { query, mode, limit: 5 });
+      renderGraph(data.graph, data.irra_prompt);
+      const col = document.createElement("div");
+      col.className = "col panel";
+      const dropped = data.gallery_size - data.candidate_count;
+      col.innerHTML = `<h3>${name}</h3><div class="meta">남은 후보 ${data.candidate_count}명${dropped ? ` (${dropped}명 제외)` : ""}</div>
+        <div class="thumbs">${data.results.map(r => `<img src="/crop/${r.id}" title="#${r.id} ${r.score.toFixed(3)}">`).join("") || '<span class="reads">후보 없음</span>'}</div>`;
+      box.appendChild(col);
+    }
+    setStatus("상위 5명 비교 완료 (같은 질의는 한 번만 해석)");
+  } catch (e) { setStatus("오류: " + e.message, true); } finally { busy(false); }
+}
+
+async function searchImage(body) {
+  busy(true); setStatus("사진으로 검색하는 중… (처음에는 모델을 불러오느라 오래 걸립니다)");
+  try {
+    const query = $("image-query").value.trim();
+    const data = await post("/api/image-search", { ...body, query, limit: 12 });
+    renderResults(data, query ? "사진 + 진술 결합" : "사진 유사도");
+    setStatus(data.reference && data.reference.detected_box ? "완료 (업로드 사진에서 인물을 잘라 사용)" : "완료");
+  } catch (e) { setStatus("오류: " + e.message, true); } finally { busy(false); }
+}
+
+function searchByDetection(id) {
+  showTab("image"); pickedId = id; uploaded = null;
+  $("drop").innerHTML = `<img src="/crop/${id}" alt="질의 사진">`;
+  document.querySelectorAll(".picker img").forEach(i => i.classList.toggle("on", +i.dataset.id === id));
+  searchImage({ detection_id: id });
+}
+
+function showTab(name) {
+  $("tab-text").classList.toggle("on", name === "text");
+  $("tab-image").classList.toggle("on", name === "image");
+  $("pane-text").classList.toggle("hidden", name !== "text");
+  $("pane-image").classList.toggle("hidden", name !== "image");
+}
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    uploaded = reader.result; pickedId = null;
+    $("drop").innerHTML = `<img src="${uploaded}" alt="질의 사진">`;
+    document.querySelectorAll(".picker img").forEach(i => i.classList.remove("on"));
+  };
+  reader.readAsDataURL(file);
+}
+
+async function init() {
+  $("tab-text").onclick = () => showTab("text");
+  $("tab-image").onclick = () => showTab("image");
+  $("run-text").onclick = searchText;
+  $("run-compare").onclick = compareModes;
+  $("run-image").onclick = () => {
+    if (uploaded) searchImage({ image: uploaded });
+    else if (pickedId != null) searchImage({ detection_id: pickedId });
+    else setStatus("사진을 올리거나 갤러리에서 고르세요.", true);
+  };
+  $("query").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) searchText(); });
+  for (const text of EXAMPLES) {
+    const b = document.createElement("button"); b.textContent = "예) " + text;
+    b.onclick = () => { $("query").value = text; }; $("examples").appendChild(b);
+  }
+  $("drop").onclick = () => $("file").click();
+  $("file").onchange = e => loadFile(e.target.files[0]);
+  $("drop").ondragover = e => { e.preventDefault(); };
+  $("drop").ondrop = e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); };
+  try {
+    const info = await (await fetch("/api/info")).json();
+    modes = info.modes;
+    $("gallery-info").textContent = `갤러리 ${info.gallery_size}명 · 로컬 전용`;
+    $("modes").innerHTML = Object.entries(modes).map(([k, v], i) =>
+      `<label><input type="radio" name="mode" value="${k}" ${i === 0 ? "checked" : ""}> ${v}</label>`).join("");
+    for (const id of info.samples) {
+      const img = document.createElement("img"); img.src = `/crop/${id}`; img.dataset.id = id; img.loading = "lazy";
+      img.onclick = () => { pickedId = id; uploaded = null; $("drop").innerHTML = `<img src="/crop/${id}" alt="질의 사진">`;
+        document.querySelectorAll(".picker img").forEach(i => i.classList.toggle("on", i === img)); };
+      $("picker").appendChild(img);
+    }
+  } catch (e) { setStatus("서버에 연결할 수 없습니다: " + e.message, true); return; }
+  const preset = new URLSearchParams(location.search).get("q");  // ?q=... runs a query on load (for demos)
+  if (preset) { $("query").value = preset; searchText(); }
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,952 @@
+{
+  "labels": {
+    "artifacts/eval_crops/training/개집표기 무단진입/2248428/3768_1.jpg": {
+      "detection_id": 18,
+      "upper_color": "green",
+      "lower_type": "jeans",
+      "unusable": false,
+      "lower_color": "blue",
+      "bag": "cross_body_bag",
+      "bag_color": "black",
+      "upper_type": "anorak"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2248507/7233_1.jpg": {
+      "detection_id": 27,
+      "upper_color": "black",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2248523/1465_1.jpg": {
+      "detection_id": 41,
+      "upper_color": "black",
+      "upper_type": "hoodie",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2248634/6325_1.jpg": {
+      "detection_id": 43,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2248634/6325_3.jpg": {
+      "detection_id": 45,
+      "upper_color": "black",
+      "upper_type": "coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "tote_bag",
+      "bag_color": "green"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2248925/416_0.jpg": {
+      "detection_id": 47,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2248925/416_3.jpg": {
+      "detection_id": 49,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2248925/416_4.jpg": {
+      "detection_id": 50,
+      "upper_color": "black",
+      "lower_color": "black"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249105/3897_1.jpg": {
+      "detection_id": 51,
+      "upper_color": "purple",
+      "upper_type": "t_shirt",
+      "lower_color": "white",
+      "lower_type": "skirt"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249105/3897_3.jpg": {
+      "detection_id": 53,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249522/6128_0.jpg": {
+      "detection_id": 59,
+      "upper_color": "gray",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249550/2995_1.jpg": {
+      "detection_id": 61,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249550/6119_1.jpg": {
+      "detection_id": 62,
+      "upper_color": "gray",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2985321/5286_3.jpg": {
+      "detection_id": 71,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/3037018/0_1.jpg": {
+      "detection_id": 72,
+      "upper_color": "green",
+      "upper_type": "padded_coat",
+      "lower_color": "beige",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "green"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/3037018/0_2.jpg": {
+      "detection_id": 73,
+      "upper_color": "red",
+      "upper_type": "shirt",
+      "lower_color": "black",
+      "lower_type": "jeans",
+      "bag": "cross_body_bag",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/3037018/0_4.jpg": {
+      "detection_id": 75,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/3037894/4612_1.jpg": {
+      "detection_id": 76,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/3037894/4612_3.jpg": {
+      "detection_id": 78,
+      "upper_color": "gray",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/3037929/4025_3.jpg": {
+      "detection_id": 82,
+      "upper_color": "white",
+      "upper_type": "shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/3037929/4025_4.jpg": {
+      "detection_id": 83,
+      "upper_color": "black",
+      "upper_type": "coat",
+      "lower_color": "blue",
+      "lower_type": "jeans",
+      "bag": "cross_body_bag",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/3039747/3927_2.jpg": {
+      "detection_id": 86,
+      "upper_color": "black",
+      "upper_type": "jacket",
+      "lower_color": "blue",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249507/4304_2.jpg": {
+      "detection_id": 89,
+      "upper_color": "black",
+      "upper_type": "hoodie",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249550/4101_1.jpg": {
+      "detection_id": 96,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249550/4101_2.jpg": {
+      "detection_id": 97,
+      "upper_color": "black",
+      "upper_type": "hoodie",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2249550/4140_1.jpg": {
+      "detection_id": 98,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2960486/465_1.jpg": {
+      "detection_id": 100,
+      "upper_color": "black",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2961511/5247_1.jpg": {
+      "detection_id": 104,
+      "upper_color": "black",
+      "upper_type": "padded_coat",
+      "lower_color": "beige",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2962080/2644_1.jpg": {
+      "detection_id": 108,
+      "upper_color": "purple",
+      "upper_type": "t_shirt"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2962080/2683_2.jpg": {
+      "detection_id": 111,
+      "upper_color": "purple",
+      "upper_type": "t_shirt"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2112765/4188_2.jpg": {
+      "detection_id": 117,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2112795/4264_1.jpg": {
+      "detection_id": 123,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2112857/4113_1.jpg": {
+      "detection_id": 132,
+      "upper_color": "purple",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2112868/4339_1.jpg": {
+      "detection_id": 136,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2112868/4499_1.jpg": {
+      "detection_id": 138,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2112896/4230_1.jpg": {
+      "detection_id": 139,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2112971/4085_1.jpg": {
+      "detection_id": 148,
+      "upper_color": "gray",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "backpack"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2112971/4165_1.jpg": {
+      "detection_id": 150,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113009/4342_2.jpg": {
+      "detection_id": 154,
+      "upper_color": "yellow",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113041/3697_3.jpg": {
+      "detection_id": 157,
+      "unusable": false,
+      "upper_color": "red",
+      "upper_type": "jacket"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113051/3746_1.jpg": {
+      "detection_id": 159,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113126/3852_1.jpg": {
+      "detection_id": 165,
+      "upper_color": "black",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113126/3892_1.jpg": {
+      "detection_id": 166,
+      "upper_color": "black",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113151/3888_1.jpg": {
+      "detection_id": 170,
+      "upper_color": "black",
+      "upper_type": "coat",
+      "lower_color": "blue",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113164/4062_1.jpg": {
+      "detection_id": 172,
+      "upper_color": "white",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113231/3971_2.jpg": {
+      "detection_id": 186,
+      "upper_color": "blue",
+      "upper_type": "jacket",
+      "lower_color": "blue",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113231/4011_2.jpg": {
+      "detection_id": 187,
+      "upper_color": "blue",
+      "upper_type": "jacket",
+      "lower_color": "blue",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113268/4063_1.jpg": {
+      "detection_id": 189,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113268/4103_2.jpg": {
+      "detection_id": 191,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113289/4117_1.jpg": {
+      "detection_id": 195,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113289/4038_1.jpg": {
+      "detection_id": 193,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113312/5279_1.jpg": {
+      "detection_id": 197,
+      "upper_color": "green",
+      "upper_type": "hoodie"
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113327/4172_3.jpg": {
+      "detection_id": 204,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113385/5343_1.jpg": {
+      "detection_id": 209,
+      "upper_color": "white",
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113385/5343_4.jpg": {
+      "detection_id": 212,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/개집표기 무단진입/2113424/4616_1.jpg": {
+      "detection_id": 215,
+      "upper_color": "gray",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/배회/2232599/4951_1.jpg": {
+      "detection_id": 218,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/배회/2660853/3570_4.jpg": {
+      "detection_id": 225,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/배회/2660875/5793_1.jpg": {
+      "detection_id": 227,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/배회/2660875/5993_1.jpg": {
+      "detection_id": 228,
+      "upper_color": "gray",
+      "upper_type": "hoodie",
+      "lower_color": "blue",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/배회/2660887/3824_2.jpg": {
+      "detection_id": 231,
+      "upper_color": "white"
+    },
+    "artifacts/eval_crops/training/배회/2660887/3824_3.jpg": {
+      "detection_id": 232,
+      "upper_color": "black",
+      "lower_color": "black"
+    },
+    "artifacts/eval_crops/training/배회/2660887/3824_4.jpg": {
+      "detection_id": 233,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/배회/2660995/3658_2.jpg": {
+      "detection_id": 239,
+      "upper_color": "brown",
+      "upper_type": "padded_coat"
+    },
+    "artifacts/eval_crops/training/배회/2660995/3658_4.jpg": {
+      "detection_id": 241,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/배회/2661011/4395_1.jpg": {
+      "detection_id": 242,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/배회/2661011/4795_1.jpg": {
+      "detection_id": 245,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/배회/2661020/4353_1.jpg": {
+      "detection_id": 246,
+      "upper_color": "black",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/배회/2661020/4553_1.jpg": {
+      "detection_id": 249,
+      "upper_color": "black",
+      "upper_type": "hoodie",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/배회/2661117/4079_1.jpg": {
+      "detection_id": 251,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/배회/2661204/4001_1.jpg": {
+      "detection_id": 255,
+      "upper_color": "blue",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "tote_bag"
+    },
+    "artifacts/eval_crops/training/배회/2964080/3535_1.jpg": {
+      "detection_id": 259,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/배회/2968754/756_1.jpg": {
+      "detection_id": 263,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/배회/2968754/756_3.jpg": {
+      "detection_id": 265,
+      "upper_color": "blue",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/배회/2968754/756_4.jpg": {
+      "detection_id": 266,
+      "upper_color": "black",
+      "lower_color": "black"
+    },
+    "artifacts/eval_crops/training/배회/2969610/4296_1.jpg": {
+      "detection_id": 267,
+      "upper_color": "black",
+      "lower_color": "gray",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/배회/2091610/4945_1.jpg": {
+      "detection_id": 275,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/배회/2091620/5099_2.jpg": {
+      "detection_id": 281,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/배회/2092119/4968_1.jpg": {
+      "detection_id": 285,
+      "upper_color": "black",
+      "upper_type": "hoodie",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/2233341/7282_4.jpg": {
+      "detection_id": 295,
+      "upper_color": "red",
+      "upper_type": "padded_coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "tote_bag",
+      "bag_color": "green"
+    },
+    "artifacts/eval_crops/training/유기/2233379/838_3.jpg": {
+      "detection_id": 299,
+      "upper_color": "beige",
+      "upper_type": "t_shirt",
+      "lower_color": "beige",
+      "lower_type": "pants",
+      "bag": "tote_bag",
+      "bag_color": "white"
+    },
+    "artifacts/eval_crops/training/유기/2244913/7819_1.jpg": {
+      "detection_id": 308,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "yellow"
+    },
+    "artifacts/eval_crops/training/유기/2245237/8945_0.jpg": {
+      "detection_id": 309,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/2247959/798_1.jpg": {
+      "detection_id": 312,
+      "upper_color": "brown",
+      "upper_type": "jacket",
+      "lower_color": "brown",
+      "lower_type": "skirt",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/2247959/798_2.jpg": {
+      "detection_id": 313,
+      "upper_color": "brown",
+      "lower_color": "brown",
+      "upper_type": "jacket",
+      "lower_type": "skirt",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3087611/2120_3.jpg": {
+      "detection_id": 318,
+      "upper_color": "black",
+      "upper_type": "jacket",
+      "lower_color": "blue",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/유기/3094810/3648_1.jpg": {
+      "detection_id": 323,
+      "upper_color": "black",
+      "lower_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3095256/3285_4.jpg": {
+      "detection_id": 330,
+      "upper_color": "black",
+      "upper_type": "coat",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3095517/3674_0.jpg": {
+      "detection_id": 331,
+      "upper_color": "black",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3095517/3674_3.jpg": {
+      "detection_id": 334,
+      "upper_color": "black",
+      "upper_type": "hoodie",
+      "lower_color": "beige",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3095598/3792_1.jpg": {
+      "detection_id": 335,
+      "upper_color": "white",
+      "upper_type": "padded_coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3098746/3947_0.jpg": {
+      "detection_id": 350,
+      "bag": "cross_body_bag",
+      "bag_color": "gray",
+      "upper_color": "black",
+      "lower_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3114543/4077_1.jpg": {
+      "detection_id": 359,
+      "upper_color": "beige",
+      "upper_type": "jacket",
+      "lower_color": "brown",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3114543/4077_3.jpg": {
+      "detection_id": 361,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3114573/3863_0.jpg": {
+      "detection_id": 367,
+      "upper_color": "brown",
+      "upper_type": "coat",
+      "bag": "tote_bag",
+      "bag_color": "white",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3114592/4952_0.jpg": {
+      "detection_id": 374,
+      "upper_color": "green",
+      "upper_type": "t_shirt",
+      "lower_color": "white",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3114614/3775_0.jpg": {
+      "detection_id": 375,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "blue",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/유기/3114614/3775_1.jpg": {
+      "detection_id": 376,
+      "upper_color": "black",
+      "lower_color": "black",
+      "bag": "cross_body_bag",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3114614/4623_0.jpg": {
+      "detection_id": 378,
+      "upper_color": "black",
+      "lower_color": "blue",
+      "lower_type": "jeans"
+    },
+    "artifacts/eval_crops/training/유기/3114633/3930_2.jpg": {
+      "detection_id": 380,
+      "upper_color": "gray",
+      "lower_color": "beige",
+      "bag": "cross_body_bag",
+      "bag_color": "black",
+      "upper_type": "hoodie",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3114656/4599_3.jpg": {
+      "detection_id": 385,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3114686/4111_2.jpg": {
+      "detection_id": 392,
+      "unusable": true,
+      "upper_color": "gray"
+    },
+    "artifacts/eval_crops/training/유기/3114686/4111_3.jpg": {
+      "detection_id": 393,
+      "unusable": true,
+      "upper_color": "gray",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3114692/3833_3.jpg": {
+      "detection_id": 397,
+      "upper_color": "brown",
+      "upper_type": "coat",
+      "bag": "tote_bag",
+      "bag_color": "white",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3114703/3971_1.jpg": {
+      "detection_id": 400,
+      "upper_color": "black",
+      "upper_type": "padded_coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3114738/4062_0.jpg": {
+      "detection_id": 406,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3114752/3777_4.jpg": {
+      "detection_id": 410,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117281/3994_2.jpg": {
+      "detection_id": 412,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117286/4164_1.jpg": {
+      "detection_id": 416,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117286/4164_3.jpg": {
+      "detection_id": 418,
+      "upper_color": "white",
+      "upper_type": "padded_coat",
+      "bag": "tote_bag",
+      "bag_color": "white",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3117316/5060_1.jpg": {
+      "detection_id": 423,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117316/5060_3.jpg": {
+      "detection_id": 425,
+      "upper_color": "white",
+      "upper_type": "padded_coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3117316/5060_4.jpg": {
+      "detection_id": 426,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117640/3145_1.jpg": {
+      "detection_id": 427,
+      "upper_color": "black",
+      "upper_type": "coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag_color": ""
+    },
+    "artifacts/eval_crops/training/유기/3120198/3077_4.jpg": {
+      "detection_id": 573,
+      "upper_color": "white",
+      "upper_type": "padded_coat",
+      "lower_color": "blue",
+      "lower_type": "jeans",
+      "bag": "backpack",
+      "bag_color": "red"
+    },
+    "artifacts/eval_crops/training/유기/3120198/3077_2.jpg": {
+      "detection_id": 571,
+      "upper_color": "black",
+      "upper_type": "padded_coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "backpack",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3119874/2867_2.jpg": {
+      "detection_id": 567,
+      "upper_color": "green",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "cross_body_bag",
+      "bag_color": "green"
+    },
+    "artifacts/eval_crops/training/유기/3119874/2867_1.jpg": {
+      "detection_id": 566,
+      "upper_color": "black",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3118987/2880_3.jpg": {
+      "detection_id": 557,
+      "upper_color": "brown",
+      "upper_type": "coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "cross_body_bag",
+      "bag_color": "brown"
+    },
+    "artifacts/eval_crops/training/유기/3118987/2880_1.jpg": {
+      "detection_id": 555,
+      "upper_color": "brown",
+      "upper_type": "jacket",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "cross_body_bag",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3118987/2880_0.jpg": {
+      "detection_id": 554,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3118811/2996_4.jpg": {
+      "detection_id": 553,
+      "upper_color": "black",
+      "upper_type": "coat",
+      "lower_color": "brown",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3118811/2996_1.jpg": {
+      "detection_id": 551,
+      "upper_color": "brown",
+      "upper_type": "coat"
+    },
+    "artifacts/eval_crops/training/유기/3118579/3484_3.jpg": {
+      "detection_id": 548,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3118579/3484_1.jpg": {
+      "detection_id": 546,
+      "upper_color": "black",
+      "upper_type": "padded_coat",
+      "lower_color": "brown",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3118336/2916_2.jpg": {
+      "detection_id": 544,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3118336/2916_1.jpg": {
+      "detection_id": 543,
+      "upper_color": "black",
+      "upper_type": "coat",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3118090/3037_2.jpg": {
+      "detection_id": 541,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3118090/3037_1.jpg": {
+      "detection_id": 540,
+      "upper_color": "black",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "tote_bag",
+      "bag_color": "blue"
+    },
+    "artifacts/eval_crops/training/유기/3118048/2868_3.jpg": {
+      "detection_id": 532,
+      "upper_color": "black",
+      "upper_type": "t_shirt"
+    },
+    "artifacts/eval_crops/training/유기/3118048/2868_2.jpg": {
+      "detection_id": 531,
+      "upper_color": "green",
+      "upper_type": "padded_coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "cross_body_bag",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3117991/2957_2.jpg": {
+      "detection_id": 527,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117761/2888_4.jpg": {
+      "detection_id": 521,
+      "upper_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3117746/2981_0.jpg": {
+      "detection_id": 514,
+      "upper_color": "green",
+      "upper_type": "anorak",
+      "lower_color": "black",
+      "lower_type": "jeans",
+      "bag": "backpack",
+      "bag_color": "green"
+    },
+    "artifacts/eval_crops/training/유기/3117730/2905_3.jpg": {
+      "detection_id": 509,
+      "upper_color": "black",
+      "upper_type": "t_shirt",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3117730/2905_2.jpg": {
+      "detection_id": 508,
+      "upper_color": "black",
+      "upper_type": "hoodie",
+      "lower_color": "black",
+      "bag": "backpack"
+    },
+    "artifacts/eval_crops/training/유기/3117730/2905_0.jpg": {
+      "detection_id": 506,
+      "upper_color": "black",
+      "lower_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3117725/3035_1.jpg": {
+      "detection_id": 505,
+      "upper_color": "blue",
+      "upper_type": "padded_coat",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3117701/2863_2.jpg": {
+      "detection_id": 496,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117690/3044_0.jpg": {
+      "detection_id": 492,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117664/2983_2.jpg": {
+      "detection_id": 479,
+      "unusable": true
+    },
+    "artifacts/eval_crops/training/유기/3117655/3604_1.jpg": {
+      "detection_id": 477,
+      "upper_color": "black",
+      "upper_type": "padded_coat",
+      "lower_color": "brown",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3347326/1067_1.jpg": {
+      "detection_id": 472,
+      "upper_color": "blue",
+      "upper_type": "shirt",
+      "unusable": false
+    },
+    "artifacts/eval_crops/training/유기/3119874/934_2.jpg": {
+      "detection_id": 468,
+      "upper_color": "blue",
+      "upper_type": "coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "tote_bag",
+      "bag_color": "yellow"
+    },
+    "artifacts/eval_crops/training/유기/3118048/1236_3.jpg": {
+      "detection_id": 457,
+      "upper_color": "black",
+      "lower_color": "black",
+      "bag": "tote_bag",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3117761/8572_3.jpg": {
+      "detection_id": 453,
+      "upper_color": "black",
+      "upper_type": "coat"
+    },
+    "artifacts/eval_crops/training/유기/3117761/8572_2.jpg": {
+      "detection_id": 452,
+      "upper_color": "black",
+      "lower_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3117761/8572_1.jpg": {
+      "detection_id": 451,
+      "upper_color": "blue",
+      "upper_type": "anorak",
+      "lower_color": "black",
+      "lower_type": "pants"
+    },
+    "artifacts/eval_crops/training/유기/3117664/932_2.jpg": {
+      "detection_id": 437,
+      "upper_color": "brown",
+      "upper_type": "coat",
+      "lower_color": "black",
+      "lower_type": "pants",
+      "bag": "cross_body_bag",
+      "bag_color": "black"
+    },
+    "artifacts/eval_crops/training/유기/3117674/8879_0.jpg": {
+      "detection_id": 439,
+      "upper_color": "black",
+      "upper_type": "padded_coat",
+      "unusable": false
+    }
+  }
+}

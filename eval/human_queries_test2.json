@@ -1,0 +1,1691 @@
+{
+  "queries": [
+    {
+      "id": "h1",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2248645/4025_1.jpg",
+      "detection_id": 575,
+      "style": "plain",
+      "query": "40대 남자였고, 검은 재킷에 검은 바지였어요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "jacket",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h2",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2248700/4267_1.jpg",
+      "detection_id": 582,
+      "style": "hedged",
+      "query": "아마 검은색 재킷과 검은 색 바지였던 것 같아요. 60대 또는 70대 같았어요. 남자였어요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "jacket",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "older",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h3",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2248728/4007_1.jpg",
+      "detection_id": 588,
+      "style": "negation",
+      "query": "바지 색은 기억이 안 나요. 연령은 모르겠어요. 모자는 안 썼어요.",
+      "items": [
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        },
+        {
+          "category": "hat",
+          "item_type": "hat",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h4",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2248751/4445_1.jpg",
+      "detection_id": 590,
+      "style": "complex",
+      "query": "검은 티셔츠에 검은 바지, 그리고 흰색 신발이었어요. 가방은 없었어요. 여성이었던 거 같아요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "t_shirt",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "white",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h5",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2248751/4445_2.jpg",
+      "detection_id": 591,
+      "style": "plain",
+      "query": "빨간색 패딩이었고, 하얀색 신발의 4~50대 여성이예요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "padded_coat",
+          "color1": "red",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "white",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h6",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2248765/4332_1.jpg",
+      "detection_id": 594,
+      "style": "hedged",
+      "query": "아마 캡모자를 썼었어요. 검은색인가, 또는 남색인가, 재킷을 입었어요.",
+      "items": [
+        {
+          "category": "hat",
+          "item_type": "cap",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "outerwear",
+          "item_type": "jacket",
+          "color1": "navy",
+          "color2": "black",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h7",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2248836/3952_1.jpg",
+      "detection_id": 603,
+      "style": "negation",
+      "query": "모자는 없었고요, 가방도 안 멧었어요. 여자는 아니고, 나이는 기억 안 나요.",
+      "items": [
+        {
+          "category": "hat",
+          "item_type": "hat",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h8",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2248865/4048_1.jpg",
+      "detection_id": 608,
+      "style": "complex",
+      "query": "검은 티셔츠에 남색 바지였어요. 아마 4~50대 여성인 것 같아요. 가방은 안 멨어요.",
+      "items": [
+        {
+          "category": "upper_body",
+          "item_type": "t_shirt",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "navy",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h9",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2249094/4018_1.jpg",
+      "detection_id": 614,
+      "style": "plain",
+      "query": "보라색 티셔츠에 흰색 치마, 검은색 신발이었어요. 베이지색 토트백도 있었죠. 2~30대 여성이예요.",
+      "items": [
+        {
+          "category": "upper_body",
+          "item_type": "t_shirt",
+          "color1": "purple",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "skirt",
+          "color1": "white",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "tote_bag",
+          "color1": "beige",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "young_adult",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h10",
+      "crop_path": "artifacts/eval_crops/validation/개집표기 무단진입/2249094/4018_2.jpg",
+      "detection_id": 615,
+      "style": "hedged",
+      "query": "아마 베이지색 바지였고, 검은색 또는 회색 가방이었어요. 남자인 것 같아요.",
+      "items": [
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "beige",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "black",
+          "color2": "gray",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h11",
+      "crop_path": "artifacts/eval_crops/validation/배회/2571795/3337_2.jpg",
+      "detection_id": 617,
+      "style": "negation",
+      "query": "40대 이상은 아니고, 하의는 종류가 기억 안 나요.",
+      "items": [
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h12",
+      "crop_path": "artifacts/eval_crops/validation/배회/2571888/3139_1.jpg",
+      "detection_id": 620,
+      "style": "complex",
+      "query": "검은 후드에 검은 바지였어요. 신발도 아마 검은 색일 거예요. 가방 여부는 기억 안 나요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "hoodie",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h13",
+      "crop_path": "artifacts/eval_crops/validation/배회/2572371/4119_1.jpg",
+      "detection_id": 631,
+      "style": "plain",
+      "query": "검은 티셔츠였고, 남성이었어요.",
+      "items": [
+        {
+          "category": "upper_body",
+          "item_type": "t_shirt",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h14",
+      "crop_path": "artifacts/eval_crops/validation/배회/2572420/3882_1.jpg",
+      "detection_id": 632,
+      "style": "hedged",
+      "query": "아마 검은색 크로스백을 매고 있었어요. 남자 같아요.",
+      "items": [
+        {
+          "category": "bag",
+          "item_type": "cross_body_bag",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h15",
+      "crop_path": "artifacts/eval_crops/validation/배회/2572420/4182_1.jpg",
+      "detection_id": 633,
+      "style": "negation",
+      "query": "여자는 아니였어요. 신발 색은 기억 안 나요.",
+      "items": [
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h16",
+      "crop_path": "artifacts/eval_crops/validation/배회/2572586/4022_2.jpg",
+      "detection_id": 635,
+      "style": "complex",
+      "query": "검정 코트 안에 빨간 티셔츠를 입었어요. 2~30대인 것 같아요. 여성이고, 갈색 신발이었어요. 모자는 안 썼어요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "coat",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "upper_body",
+          "item_type": "t_shirt",
+          "color1": "red",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "young_adult",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "brown",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "hat",
+          "item_type": "hat",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": [
+        {
+          "outer": 0,
+          "inner": 1
+        }
+      ]
+    },
+    {
+      "id": "h17",
+      "crop_path": "artifacts/eval_crops/validation/배회/2572618/3600_1.jpg",
+      "detection_id": 639,
+      "style": "plain",
+      "query": "검은색 티셔츠에 검은 바지, 검은 신발이었어요. 크로스백도 메셨어요.",
+      "items": [
+        {
+          "category": "upper_body",
+          "item_type": "t_shirt",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "cross_body_bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h18",
+      "crop_path": "artifacts/eval_crops/validation/배회/2660842/5332_1.jpg",
+      "detection_id": 642,
+      "style": "hedged",
+      "query": "10대거나 20~30대 여성이예요. 아마 크로스백 아니면 토트백을 가지고 있어요. ",
+      "items": [
+        {
+          "category": "age_group",
+          "item_type": "teen",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "age_group",
+          "item_type": "young_adult",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "cross_body_bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "bag",
+          "item_type": "tote_bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h19",
+      "crop_path": "artifacts/eval_crops/validation/유기/2665100/3965_0.jpg",
+      "detection_id": 648,
+      "style": "negation",
+      "query": "여자 아니예요. 검은 신발은 아니었어요. 바지 색은 기억 안 나요. 겉옷 색도 기억 안 나요.",
+      "items": [
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        },
+        {
+          "category": "outerwear",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h20",
+      "crop_path": "artifacts/eval_crops/validation/유기/3069793/5024_1.jpg",
+      "detection_id": 651,
+      "style": "complex",
+      "query": "검은 코트에 아마 검은 바지였어요. 남성이고, 4~50대는 아니예요. 가방은 기억 안 나요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "coat",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h21",
+      "crop_path": "artifacts/eval_crops/validation/유기/3070821/3681_0.jpg",
+      "detection_id": 656,
+      "style": "plain",
+      "query": "베이지색 재킷에 갈색 바지였어요. 여성이었고, 4~50대였어요. 검은 신발이고요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "jacket",
+          "color1": "beige",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "brown",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h22",
+      "crop_path": "artifacts/eval_crops/validation/유기/3070878/3834_1.jpg",
+      "detection_id": 658,
+      "style": "hedged",
+      "query": "아마 검정 또는 갈색 재킷이었어요. 4~50대 또는 60대 이상인 것 같아요. 갈색 토트백 있었던 것 같아요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "jacket",
+          "color1": "black",
+          "color2": "brown",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "older",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "bag",
+          "item_type": "tote_bag",
+          "color1": "brown",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h23",
+      "crop_path": "artifacts/eval_crops/validation/유기/3071545/3593_0.jpg",
+      "detection_id": 660,
+      "style": "negation",
+      "query": "가방도 안 멨고, 모자도 없었어요. 상, 하의, 신발 모두 흰색 아니었어요.",
+      "items": [
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "hat",
+          "item_type": "hat",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "upper_body",
+          "item_type": "",
+          "color1": "white",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "",
+          "color1": "white",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "white",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h24",
+      "crop_path": "artifacts/eval_crops/validation/유기/3071545/3593_1.jpg",
+      "detection_id": 661,
+      "style": "complex",
+      "query": "검은 재킷이었고, 4~50대 여성이예요. 가방의 유무는 모르겠어요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "jacket",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h25",
+      "crop_path": "artifacts/eval_crops/validation/유기/3074454/3589_2.jpg",
+      "detection_id": 669,
+      "style": "plain",
+      "query": "검정 패딩 조끼에 2~30대 남성이었어요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "padded_coat",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "young_adult",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h26",
+      "crop_path": "artifacts/eval_crops/validation/유기/3074604/4973_1.jpg",
+      "detection_id": 671,
+      "style": "hedged",
+      "query": "아마 파란색 티셔츠였고, 베이지색 또는 분홍색 모자였어요. 여성 분인 것 같아요.",
+      "items": [
+        {
+          "category": "upper_body",
+          "item_type": "t_shirt",
+          "color1": "blue",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "hat",
+          "item_type": "hat",
+          "color1": "beige",
+          "color2": "pink",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h27",
+      "crop_path": "artifacts/eval_crops/validation/유기/3074974/3947_0.jpg",
+      "detection_id": 672,
+      "style": "negation",
+      "query": "2~30대는 아니고요, 가방 여부는 기억 안 나요.",
+      "items": [
+        {
+          "category": "age_group",
+          "item_type": "young_adult",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h28",
+      "crop_path": "artifacts/eval_crops/validation/유기/3087214/4113_2.jpg",
+      "detection_id": 689,
+      "style": "complex",
+      "query": "검은 티셔츠였고, 바지가 검정색이예요. 성별과 연령대는 모르겠어요.",
+      "items": [
+        {
+          "category": "upper_body",
+          "item_type": "t_shirt",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h29",
+      "crop_path": "artifacts/eval_crops/validation/유기/3087464/3943_1.jpg",
+      "detection_id": 690,
+      "style": "plain",
+      "query": "검정 티셔츠에 검정 바지, 신발도 검정색인 남성이예요. 검정색 크로스백도 있어요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "t_shirt",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "cross_body_bag",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h30",
+      "crop_path": "artifacts/eval_crops/validation/유기/3087544/3628_1.jpg",
+      "detection_id": 693,
+      "style": "hedged",
+      "query": "아마 검정색 크로스백이나 토트백을 든 남자였던 것 같은데요?",
+      "items": [
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "bag",
+          "item_type": "cross_body_bag",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "bag",
+          "item_type": "tote_bag",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h31",
+      "crop_path": "artifacts/eval_crops/validation/유기/3088488/3143_0.jpg",
+      "detection_id": 700,
+      "style": "negation",
+      "query": "바지 종류는 기억 안 나요. 신발 색도 기억 안 나요. 검정 겉옷 아니었어요. 남자 아닙니다.",
+      "items": [
+        {
+          "category": "lower_body",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        },
+        {
+          "category": "outerwear",
+          "item_type": "",
+          "color1": "black",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h32",
+      "crop_path": "artifacts/eval_crops/validation/유기/3088757/3579_2.jpg",
+      "detection_id": 707,
+      "style": "complex",
+      "query": "검은 패딩 안에 흰색 티셔츠를 겹쳐 입었어요. 신발은 흰색 아니면 검은색일 거예요. 모자는 없었어요. 남성인데, 2~30대 같아요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "padded_coat",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "upper_body",
+          "item_type": "t_shirt",
+          "color1": "white",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "white",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "hat",
+          "item_type": "hat",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "young_adult",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": [
+        {
+          "outer": 0,
+          "inner": 1
+        }
+      ]
+    },
+    {
+      "id": "h33",
+      "crop_path": "artifacts/eval_crops/validation/유기/3089279/3264_0.jpg",
+      "detection_id": 708,
+      "style": "plain",
+      "query": "검정 재킷에 남색 청바지, 흰색 신발이었어요. 남성이었고요, 4~50대입니다.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "jacket",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "jeans",
+          "color1": "navy",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "white",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h34",
+      "crop_path": "artifacts/eval_crops/validation/유기/3089395/3142_1.jpg",
+      "detection_id": 710,
+      "style": "hedged",
+      "query": "아마 회색 티셔츠에 검은색 바지였던 것 같은데요... 모자는 검정 캡모자였던 것 같아요. 남자일 걸요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "t_shirt",
+          "color1": "gray",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "hat",
+          "item_type": "cap",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h35",
+      "crop_path": "artifacts/eval_crops/validation/유기/3089877/3518_1.jpg",
+      "detection_id": 714,
+      "style": "negation",
+      "query": "가방 없었어요. 캡 모자도 아니었고, 다른 모자였던 것 같은데요. 겉옷 검정 아니었어요. 연령대는 몰라요.",
+      "items": [
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "hat",
+          "item_type": "cap",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "upper_body",
+          "item_type": "",
+          "color1": "black",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h36",
+      "crop_path": "artifacts/eval_crops/validation/유기/3090916/3577_1.jpg",
+      "detection_id": 725,
+      "style": "complex",
+      "query": "검정 패딩 안에 아마 회색 후드티였을 거예요. 신발은 회색인 게 기억 나네요. 가방은 안 멨어요. 여자예요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "padded_coat",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "upper_body",
+          "item_type": "hoodie",
+          "color1": "gray",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "gray",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "gender",
+          "item_type": "female",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": [
+        {
+          "outer": 0,
+          "inner": 1
+        }
+      ]
+    },
+    {
+      "id": "h37",
+      "crop_path": "artifacts/eval_crops/validation/유기/3091909/4701_1.jpg",
+      "detection_id": 734,
+      "style": "plain",
+      "query": "갈색 재킷에 4~50대였어요. 신발은 검정이예요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "jacket",
+          "color1": "brown",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h38",
+      "crop_path": "artifacts/eval_crops/validation/유기/3092010/3611_1.jpg",
+      "detection_id": 736,
+      "style": "hedged",
+      "query": "아마 2~30대 남자인 것 같아요. 신발은 검정 아니면 흰색이었던 것 같은데, 바지도 검정일 거예요.",
+      "items": [
+        {
+          "category": "age_group",
+          "item_type": "young_adult",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "gender",
+          "item_type": "male",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "white",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h39",
+      "crop_path": "artifacts/eval_crops/validation/유기/3092155/3318_1.jpg",
+      "detection_id": 737,
+      "style": "negation",
+      "query": "가방은 안 멨고요, 모자도 없었어요. 확실히 2~30대와 10대는 아니예요. 겉옷 종류와 색은 기억 안나요.",
+      "items": [
+        {
+          "category": "bag",
+          "item_type": "bag",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "hat",
+          "item_type": "hat",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "young_adult",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "teen",
+          "color1": "",
+          "color2": "",
+          "polarity": "negative",
+          "band": "hard"
+        },
+        {
+          "category": "outerwear",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "unknown",
+          "band": "hard"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "h40",
+      "crop_path": "artifacts/eval_crops/validation/유기/3092599/3815_0.jpg",
+      "detection_id": 741,
+      "style": "complex",
+      "query": "검은색 티셔츠였고, 검은색 바지였어요. 가방도 들었던 것 같아요. 신발은 검정색이고요. 4~50대 아니면 60대 이상 같아요.",
+      "items": [
+        {
+          "category": "outerwear",
+          "item_type": "t_shirt",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "lower_body",
+          "item_type": "pants",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "bag",
+          "item_type": "",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "shoes",
+          "item_type": "shoes",
+          "color1": "black",
+          "color2": "",
+          "polarity": "positive",
+          "band": "hard"
+        },
+        {
+          "category": "age_group",
+          "item_type": "middle_aged",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        },
+        {
+          "category": "age_group",
+          "item_type": "older",
+          "color1": "",
+          "color2": "",
+          "polarity": "positive",
+          "band": "soft"
+        }
+      ],
+      "relations": []
+    }
+  ]
+}
